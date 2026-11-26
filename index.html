@@ -184,6 +184,8 @@ input[type=color]::-webkit-color-swatch{border:0;border-radius:4px}
 header h1{font-family:var(--f-display);font-weight:800;letter-spacing:.06em}
 .note{color:#b4d9c9}
 #clayexbar{display:none}
+body.nogpu #splash,body.nogpu #splash[hidden]{display:flex!important}
+#gpuonly{margin:1.1em auto 0;max-width:min(560px,86vw);padding:10px 16px;font:600 14px/1.7 var(--f-body);letter-spacing:.04em;color:#fff;background:rgba(120,30,30,.55);border:1px solid rgba(255,200,200,.7);text-shadow:0 1px 2px rgba(0,0,0,.4);white-space:normal}
 #sideclose{position:absolute;top:0;right:0;width:auto;height:auto;padding:0 2px;margin:0;border:0;background:none;color:var(--ink);font:300 28px/1 var(--f-body);cursor:pointer;opacity:.8}
 #sideclose:hover{opacity:1;color:var(--accent)}
 #sideclose:focus-visible{outline:1px solid var(--accent)}
@@ -886,7 +888,7 @@ const mirror = GPU.on ? gpuMirror() : new Reflector(new THREE.PlaneGeometry(MW, 
   textureWidth: 2048, textureHeight: Math.round(2048*MH/MW), color: 0xc9ccd2, clipBias: 0.003,
 });
 mirror.position.y = MH/2 + 0.02;
-mirror.camera.layers.enable(10); mirror.camera.layers.disable(9);
+if (mirror.camera) { mirror.camera.layers.enable(10); mirror.camera.layers.disable(9); }   // (the WebGL mirror may have no camera of its own)
 mirrorGroup.add(mirror);
 {
   const fm = new THREE.MeshStandardMaterial({ color:0x2a2e36, roughness:.6, metalness:.2 });
@@ -10541,6 +10543,7 @@ if (!GPU.on) {
 $('#gpustat').textContent = t('描画: ', 'Drawing: ') + (GPU.on ? `WebGPU (three r${THREE.REVISION})` + t(' / VR: ', ' / VR: ') + (GPU.xr && !GPU.noLayers ? t('WebGPU のまま入れます', 'can start from WebGPU') + (GPU.vendor === 'intel' ? ' / ' + GPU_TWO : '') : t('不可', 'no') + ` (${GPU.xrWhy})`)
   : `WebGL (three r${THREE.REVISION})` + (GPU.why ? t(` / WebGPU を使えませんでした: ${GPU.why}`, ` / WebGPU could not be used: ${GPU.why}`) : ''));
 if (!GPU.on && GPU.why) toast(t('WebGPU を使えなかったので WebGL で表示しています。', 'WebGPU could not be used; drawing with WebGL.'));
+if (!GPU.on) { document.body.classList.add('nogpu'); const sp = $('#splash'); if (sp && !$('#gpuonly')) { const d = document.createElement('p'); d.id = 'gpuonly'; d.textContent = t('このページは WebGPU 専用です。いまのブラウザでは WebGPU が使えないため、粘土の機能は動きません。WebGPU に対応した PC の Chrome / Edge で開いてください。', 'This page needs WebGPU. WebGPU is not available in this browser, so the clay does not work. Please open it in Chrome or Edge on a PC with WebGPU.'); sp.appendChild(d); } }
 
 /* ---------- loop ---------- */
 const clock = new THREE.Clock();
