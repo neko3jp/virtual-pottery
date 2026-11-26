@@ -196,7 +196,7 @@ body.nogpu #splash,body.nogpu #splash[hidden]{display:flex!important}
 #pchelp{position:absolute;left:max(16px,env(safe-area-inset-left,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:5;pointer-events:none;color:#fff;font:600 14px/1.7 var(--f-body);letter-spacing:.06em;text-shadow:0 1px 3px rgba(0,0,0,.55),0 0 10px rgba(0,0,0,.25)}
 #side .sec,#side .sec.hero{border-radius:0!important}
 #empty .hint,#gpubadge{display:none!important}
-#hud > .seg{display:none!important}
+#hud > .seg:not(#deskseg){display:none!important}
 #clayxhelp{position:absolute;top:calc(100% + 8px);left:50%;transform:translateX(-50%);width:max-content;max-width:min(260px,80vw);white-space:normal;padding:8px 10px;font:500 12px/1.5 var(--f-body);color:var(--ink);background:rgba(8,48,36,.94);border:1px solid var(--line);box-shadow:0 4px 12px rgba(0,0,0,.3);pointer-events:none;visibility:hidden;z-index:20;text-align:left}
 #clayxshare:hover #clayxhelp,#clayxshare:focus-visible #clayxhelp{visibility:visible}
 #paintdip{background:var(--accent)!important;color:var(--accent-ink)!important;border-color:var(--accent)!important;font-weight:700}
@@ -5548,6 +5548,11 @@ addEventListener('keydown', e => {
   const k = e.code;
   if (k === 'KeyF' && !e.repeat) { const g = sbDesk || CLAY.pcMove; if (g) { e.preventDefault(); clayPcSticky(!g.sticky); } return; }
   if (k === 'KeyM' && !e.repeat) { clayPcMoveMode(); return; }
+  if ((k === 'Delete' || k === 'Backspace') && !e.repeat) {   // the clay held (or under the mouse) goes
+    const p = CLAY.pcMove?.p || (typeof PCH !== 'undefined' && PCH.hov === 'clay' ? PCH.hovP : null);
+    if (p && CLAY.pieces.includes(p)) { e.preventDefault(); clayDelete(p); }
+    return;
+  }
   if (k === 'KeyQ' || k === 'KeyE') {   // turn what you hold: round the view's axis; with Shift, tip it toward / away from you
     const s = k === 'KeyQ' ? 1 : -1, f = camera.getWorldDirection(new V()), r = new V().crossVectors(f, camera.up).normalize();
     const q = new Q().setFromAxisAngle(e.shiftKey ? r : f, s*Math.PI/12);
@@ -5815,6 +5820,26 @@ function clayPcHello(){
   const e = document.getElementById('empty'), sp = document.getElementById('splash');
   if (e && !e.hidden) { e.dataset.closed = '1'; e.hidden = true; }
   if (sp) sp.hidden = true;
+}
+
+// throw a piece of clay away (the bit cut off that is not wanted)
+function clayDelete(p){
+  if (!p || !CLAY.pieces.includes(p)) return false;
+  if (CLAY.pcMove?.p === p) { CLAY.pcMove = null; canvas.style.cursor = ''; }
+  if (CLAY.pc?.p === p) CLAY.pc = null;
+  if (CLAY.lastPiece === p) CLAY.lastPiece = null;
+  const at = clayCenter(p);
+  clayFree(p); clayUI();
+  if (at) sfx('soft', at, 0.35, 0.6);
+  toast(t('粘土を消しました', 'Clay removed'));
+  return true;
+}
+// VR: the clay last held goes (a second press within 3 s)
+function clayDeleteLast(){
+  const p = CLAY.pieces.length ? clayPcWhich() : null;
+  if (!p) { toast(t('消す粘土がありません', 'No clay to remove')); return; }
+  if (!(CLAY.delArm > performance.now())) { CLAY.delArm = performance.now() + 3000; toast(t('もう一度押すと、最後につかんだ粘土を消します', 'Press again to remove the clay last held')); if (typeof redrawPanel === 'function' && panelTitle) redrawPanel(); return; }
+  CLAY.delArm = 0; clayDelete(p); if (typeof redrawPanel === 'function' && panelTitle) redrawPanel();
 }
 
 /* ================================================================
@@ -6177,14 +6202,20 @@ function clayDip(o, col){
     p.group.updateMatrixWorld();
     const ctr = p.group.position.clone().applyMatrix4(inv);
     if (Math.hypot(ctr.x, ctr.z) > R + 0.15 || ctr.y > top + 0.15 || ctr.y < bottom - 0.15) continue;
-    const F = p.fin, M = p.fmesh.matrixWorld, toTub = inv.clone().multiply(M), v = new V();
     p.fmesh.updateMatrixWorld();
+    const F = p.fin, M = p.fmesh.matrixWorld, toTub = inv.clone().multiply(M), v = new V();
+    // nothing moved and nothing changed: nothing to do (the glaze is on already)
+    const key = toTub.elements.map(x => Math.round(x*2000)).join(',') + '|' + CLAY.col + '|' + (CLAY.gk || 0) + '|' + s;
+    if (p.dipKey === key) continue; p.dipKey = key;
+    const stamp = CLAY.col*64 + (CLAY.gk || 0) + 1, ST = F.dipStamp || (F.dipStamp = new Int32Array(F.Q));
+    let rx0 = F.S, ry0 = F.S, rx1 = 0, ry1 = 0;
     const { S, C, G, b, pos } = F, w = C - 2*b, cs = [new V(), new V(), new V(), new V()], soft = 0.4*CLAY.h;
     const lvl = x => Math.min(top - x.y, x.y - bottom, R - Math.hypot(x.x, x.z));   // > 0 inside the glaze
     for (let q = 0; q < F.Q; q++) {
       const o2 = q*12; let inside = 0, outside = 0;
       for (let k = 0; k < 4; k++) { cs[k].set(pos[o2 + k*3], pos[o2 + k*3 + 1], pos[o2 + k*3 + 2]).applyMatrix4(toTub); const l = lvl(cs[k]); if (l > soft) inside++; else if (l < -soft) outside++; }
       if (outside === 4) continue;
+      if (inside === 4) { if (ST[q] === stamp) continue; ST[q] = stamp; } else ST[q] = 0;   // (wholly under: once is enough)
       const X0 = (q % G)*C, Y0 = ((q/G) | 0)*C;
       for (let py = 0; py < C; py++) {
         const tt = Math.min(1, Math.max(0, (py + 0.5 - b)/w));
@@ -6198,8 +6229,9 @@ function clayDip(o, col){
           clayTexel(F, ((Y0 + py)*S + X0 + px)*4, k, 'glaze', col.c, false);
         }
       }
-      clayDirty(F, [X0, Y0, X0 + C, Y0 + C], false);
+      rx0 = Math.min(rx0, X0); ry0 = Math.min(ry0, Y0); rx1 = Math.max(rx1, X0 + C); ry1 = Math.max(ry1, Y0 + C);
     }
+    if (rx1 > rx0) clayDirty(F, [rx0, ry0, rx1, ry1], false);   // (one region for the lot, not one per square)
   }
 }
 // a soft, wet squish while clay is being moved (louder and brighter the faster; a hiss for the knife)
@@ -6396,16 +6428,37 @@ function clayExhibit(on = !CLAY.exhibit){
     if (!fired.length) { toast(t('焼いた粘土がありません', 'Nothing fired to show')); return; }
     const E = CLAY.ex || (CLAY.ex = clayExhibitBuild());
     E.turn.clear(); E.turn.rotation.y = 0;
-    // the pieces as they stand, side by side as made, set on the plinth
-    const box = new THREE.Box3(); for (const p of fired) { p.group.updateMatrixWorld(true); box.union(new THREE.Box3().setFromObject(p.fmesh)); for (const o of objs) if (o.clayAtt?.p === p && o.mdl) { o.mdl.updateMatrixWorld(true); box.union(new THREE.Box3().setFromObject(o.mdl)); } }
-    const c = box.getCenter(new V()), inner = new THREE.Group(); inner.position.set(-c.x, -box.min.y, -c.z); E.turn.add(inner);
-    for (const p of fired) {
-      const m = new THREE.Mesh(p.fmesh.geometry, p.fmesh.material); m.matrixAutoUpdate = false; m.matrix.copy(p.fmesh.matrixWorld); m.castShadow = m.receiveShadow = true; inner.add(m);
-      for (const gm of p.fglass || []) { gm.updateMatrixWorld(true); const g2 = new THREE.Mesh(gm.geometry, gm.material); g2.matrixAutoUpdate = false; g2.matrix.copy(gm.matrixWorld); g2.renderOrder = 2; inner.add(g2); }
-      for (const c2 of clayAttachedCopies(p)) { c2.matrixAutoUpdate = false; c2.matrix.copy(c2.matrixWorld); c2.traverse(m => { if (m.isMesh) m.castShadow = m.receiveShadow = true; }); inner.add(c2); }
-    }
-    const size = box.getSize(new V()), r = Math.max(0.06, Math.hypot(size.x, size.z)/2, size.y*0.6);
-    const sc = 1;
+    // the pieces close together on the floor (each as it stands, side by side in a row, more rows behind), whatever their places in the workshop
+    const items = fired.map(p => {
+      p.group.updateMatrixWorld(true); const bx = new THREE.Box3().setFromObject(p.fmesh);
+      for (const o of objs) if (o.clayAtt?.p === p && o.mdl) { o.mdl.updateMatrixWorld(true); bx.union(new THREE.Box3().setFromObject(o.mdl)); }
+      return { p, bx, sz:bx.getSize(new V()) };
+    });
+    const perRow = Math.max(1, Math.ceil(Math.sqrt(items.length*1.6))), gap = 0.03, rows = [];
+    for (let i = 0; i < items.length; i += perRow) rows.push(items.slice(i, i + perRow));
+    const inner = new THREE.Group(); E.turn.add(inner); E.turn.scale.setScalar(1);
+    let zAt = 0; const box = new THREE.Box3();
+    rows.forEach(row => {
+      const wsum = row.reduce((a2, it) => a2 + it.sz.x, 0) + gap*(row.length - 1), depth = Math.max(...row.map(it => it.sz.z));
+      let xAt = -wsum/2;
+      for (const it of row) {
+        const c0 = it.bx.getCenter(new V()), wrap = new THREE.Group();
+        wrap.position.set(xAt + it.sz.x/2 - c0.x, -it.bx.min.y, zAt - depth/2 - c0.z); inner.add(wrap);
+        const p = it.p;
+        const m = new THREE.Mesh(p.fmesh.geometry, p.fmesh.material); m.matrixAutoUpdate = false; m.matrix.copy(p.fmesh.matrixWorld); m.castShadow = m.receiveShadow = true; wrap.add(m);
+        for (const gm of p.fglass || []) { gm.updateMatrixWorld(true); const g2 = new THREE.Mesh(gm.geometry, gm.material); g2.matrixAutoUpdate = false; g2.matrix.copy(gm.matrixWorld); g2.renderOrder = 2; wrap.add(g2); }
+        for (const c2 of clayAttachedCopies(p)) { c2.matrixAutoUpdate = false; c2.matrix.copy(c2.matrixWorld); c2.traverse(m2 => { if (m2.isMesh) m2.castShadow = m2.receiveShadow = true; }); wrap.add(c2); }
+        box.union(new THREE.Box3(new V(xAt, 0, zAt - depth), new V(xAt + it.sz.x, it.sz.y, zAt)));
+        xAt += it.sz.x + gap;
+      }
+      zAt -= depth + gap;
+    });
+    { const cz = (box.min.z + box.max.z)/2; inner.position.set(0, 0, -cz); }   // (the middle of it all on the turntable's axis)
+    const size0 = box.getSize(new V()), r0 = Math.max(0.06, Math.hypot(size0.x, size0.z)/2, size0.y*0.6);
+    // too wide for the room: everything smaller, so the view stays inside the studio
+    const sc = Math.min(1, 1.45/(Math.max(0.38, r0*5.5)*1.05));
+    E.turn.scale.setScalar(sc);
+    const size = size0.clone().multiplyScalar(sc), r = r0*sc;
     // everything else out of sight; the room dark
     CLAY.exHidden = []; for (const o of scene.children) if (o !== E.g && o.visible && !o.isCamera && o !== camera.parent) { o.visible = false; CLAY.exHidden.push(o); }
     if (camera.parent && camera.parent !== scene) for (const o of camera.parent.children) if (o !== camera && o.visible) { o.visible = false; CLAY.exHidden.push(o); }
@@ -6413,7 +6466,7 @@ function clayExhibit(on = !CLAY.exhibit){
     CLAY.exBg = scene.background?.isColor ? scene.background.clone() : null; CLAY.exFog = scene.fog ? { c:scene.fog.color.clone(), n:scene.fog.near, f:scene.fog.far } : null;
     if (scene.fog) { scene.fog.near = 1e4; scene.fog.far = 2e4; } { let i; do { i = Math.floor(Math.random()*CLAY_STUDIO.length); } while (CLAY_STUDIO.length > 1 && i === CLAY.studio); clayStudioColor(i); }   // (a colour picked at random each time)
     CLAY.exCam = { p:camera.position.clone(), t:controls.target.clone() };
-    const look = E.at.clone().add(new V(0, E.top + Math.max(0.05, size.y*sc*0.45), 0)), par = camera.parent, L = v => par ? par.worldToLocal(v.clone()) : v.clone();
+    const look = E.at.clone().add(new V(0, E.top + Math.max(0.05, size.y*0.45), 0)), par = camera.parent, L = v => par ? par.worldToLocal(v.clone()) : v.clone();
     const dist = Math.max(0.38, r*5.5);
     controls.target.copy(L(look)); camera.position.copy(L(look.clone().add(new V(0, dist*0.3, dist)))); controls.update();
     CLAY.exhibit = true; document.body.classList.add('clayex'); CLAY.exLook = look;
@@ -6684,7 +6737,8 @@ canvas.addEventListener('pointermove', e => {
   if (renderer.xr.isPresenting || e.buttons) return;
   const now = performance.now(); if (now - PCH.t < 80) return; PCH.t = now;
   const { o, d } = clayPcRay(e), sh = sbRayPick(o, d);
-  PCH.hov = sh && !sh.o.locked ? 'obj' : (CLAY.pieces.length && clayRay(o, d) ? 'clay' : null);
+  const hc = !(sh && !sh.o.locked) && CLAY.pieces.length ? clayRay(o, d) : null;
+  PCH.hov = sh && !sh.o.locked ? 'obj' : (hc ? 'clay' : null); PCH.hovP = hc?.p || null;
   PCH.name = sh && !sh.o.locked ? (SB_KINDS[sh.o.kind]?.jp || '') : '';   // (the name of the thing under the mouse)
 }, { passive:true });
 canvas.addEventListener('pointerleave', () => { PCH.hov = null; });
@@ -6693,8 +6747,8 @@ function clayPcHelp(){
   const L = [];
   if (!renderer.xr.isPresenting && !CLAY.exhibit) {
     if (sbDesk) { if (SB_KINDS[sbDesk.o.kind]?.model) L.push(t('Ctrl+ホイールで拡大縮小', 'Ctrl + wheel: resize')); L.push(t('Altで物を回転', 'Alt: turn the thing')); }
-    else if (CLAY.pcMove) L.push(t('Altで物を回転', 'Alt: turn the thing'));
-    else if (PCH.hov) { if (PCH.name) L.push(PCH.name); L.push(t('Altで視点を回転', 'Alt: turn the view')); }
+    else if (CLAY.pcMove) { L.push(t('Altで物を回転', 'Alt: turn the thing')); L.push(t('Deleteで粘土を消す', 'Delete: remove the clay')); }
+    else if (PCH.hov) { if (PCH.name) L.push(PCH.name); L.push(t('Altで視点を回転', 'Alt: turn the view')); if (PCH.hov === 'clay') L.push(t('Deleteで粘土を消す', 'Delete: remove the clay')); }
   }
   if (PCH.note) { if (performance.now() < PCH.note.until && !renderer.xr.isPresenting) L.push(PCH.note.s); else PCH.note = null; }   // (a while after baking an avatar)
   const k = L.join('\n'); if (k === PCH.k) return; PCH.k = k;
@@ -9800,6 +9854,7 @@ PAGE_JP.clay = t('粘土', 'Clay');
     { page:'clay', id:'clay-hands', type:'switch', full:true, label:() => t('手と指で粘土をさわる', 'Hands and fingers shape the clay'), value:() => CLAY.hands, click:() => clayHands(!CLAY.hands) },
     { page:'clay', id:'clay-grav', type:'switch', full:true, label:() => t('粘土の重力(離すと落ちる)', 'Clay gravity (falls when let go)'), value:() => CLAY.grav, click:() => clayGrav(!CLAY.grav) },
     { page:'clay', id:'clay-stat', full:true, label:() => '📊 ' + claySub(), click:() => {} },
+    { page:'clay', id:'clay-del', label:() => CLAY.delArm > performance.now() ? '⚠️ ' + t('もう一度で消す', 'Again to remove') : '🗑️ ' + t('つかんだ粘土を消す', 'Remove the clay held'), click:() => clayDeleteLast() },
     { page:'clay', id:'clay-clear', br:true, label:() => '🧹 ' + t('粘土を全部消す', 'Remove all clay'), click:() => clayClear() },
     { page:'clay', id:'clay-fin', full:true, hero:true, next:true, label:() => '🎨 ' + t('仕上げ: 釉薬・筆・色 ▶', 'Finishing: glaze, brushes, colours ▶'), sub:() => t('乾燥・焼成・絵付け', 'Dry, fire, paint'), click:() => { CLAY.finFrom = 'clay'; go('clayfin')(); } },
     back('clay'),
