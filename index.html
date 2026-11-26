@@ -227,6 +227,7 @@ body.clayex #clayexbar{display:inline-flex;gap:8px;align-items:center}
 @media (max-aspect-ratio:1/1){#clayexcols{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);margin:0;gap:8px;padding:8px 12px;background:rgba(10,58,44,.55);backdrop-filter:blur(6px)}}
 #clayexcols .sw{width:26px;min-width:26px;height:26px;padding:0;border-radius:50%;border:2px solid rgba(255,255,255,.7);box-shadow:0 2px 6px rgba(0,0,0,.2)}
 #clayexcols .sw.on{outline:2px solid var(--accent);outline-offset:2px}
+#clayexcols .sw.lt{background:rgba(255,255,255,.85);color:#123;font-size:14px;line-height:22px;display:inline-flex;align-items:center;justify-content:center;margin-left:4px}
 body.clayex #clayquick,body.clayex #clayglbtop,body.clayex #sidetog,body.clayex #viewbtns,body.clayex #paintbtns,body.clayex #hud,body.clayex #gpubadge{display:none!important}
 #paintbtns{position:absolute;top:60px;right:calc(max(14px,env(safe-area-inset-right,0px)) + 50px);display:flex;flex-direction:column;gap:5px;z-index:6}
 #paintbtns .btn{width:40px;min-width:40px;padding:6px 0;font-size:12px;box-shadow:0 2px 8px rgba(0,0,0,.25)}
@@ -2063,7 +2064,7 @@ function updatePad(dt){
     if (!st.src || st.grab?.type === 'pad') continue;
     if (st.isHand && !isCtrl(st)) {
       if (!uiOpen('pad')) continue;
-      const tip = jp(st, 'index-finger-tip'); if (!tip) continue;
+      const tip = clayIndexTip(st) || jp(st, 'index-finger-tip'); if (!tip) continue;
       const l = pad.worldToLocal(tip.clone());
       if (Math.abs(l.x) < 0.11 && Math.abs(l.y) < 0.11 && Math.abs(l.z) < 0.08) near = true;
       if (l.z > 0.08 || l.z < -0.05) continue;
@@ -2169,7 +2170,7 @@ function updatePoke(){
   for (const st of inputs) {
     let hv = null;
     if (st.src && st.isHand && !isCtrl(st) && panel.visible && uiOpen('panel') && st.grab?.type !== 'panel' && st.grab?.type !== 'pad') {
-      const tip = jp(st, 'index-finger-tip');
+      const tip = clayIndexTip(st) || jp(st, 'index-finger-tip');
       if (tip) {
         const l = panel.worldToLocal(tip.clone());
         const z = l.z * panel.scale.x;   // metres in front of the panel
@@ -2944,7 +2945,7 @@ function markObj(o){
   o.mats.forEach(m => m.emissive?.setHex(e));
 }
 const markAll = () => objs.forEach(markObj);
-function setSel(o){ if (o) { SB.selMirror = false; if (typeof CLAY !== 'undefined') CLAY.lastPiece = null; } const prev = SB.sel; SB.sel = o; if (prev && prev !== o && objs.includes(prev)) markObj(prev); if (o) markObj(o); sbUI(); }
+function setSel(o){ if (o) { SB.selMirror = false; SB.selAv = null; if (typeof CLAY !== 'undefined') CLAY.lastPiece = null; } const prev = SB.sel; SB.sel = o; if (prev && prev !== o && objs.includes(prev)) markObj(prev); if (o) markObj(o); sbUI(); }
 // locked: it can be selected, but not taken hold of or moved (by hand, controller or mouse)
 const selLocked = () => SB.selMirror ? !!S.mirrorLocked : !!SB.sel?.locked;
 function sbToggleLock(){ if (SB.selMirror) { setMirrorLock(!S.mirrorLocked); return; } const o = SB.sel; if (!o) return; o.locked = !o.locked; if (o.locked && o.held) { inputs.forEach(st => { if (st.grab?.obj === o) st.grab = null; }); if (sbDesk?.o === o) { sbDesk = null; controls.enabled = true; } releaseObj(o); } markObj(o); sbUI(); }
@@ -4599,6 +4600,27 @@ function clayAvHandTools1(side, L){
   }
   return true;
 }
+/* the index fingertip as the clay feels it (the worn avatar's fitted finger, or the hand-tracking finger capsule):
+   the far end of the last index capsule, out by its radius. The VR panels are pressed with this same point. */
+function clayIndexTip(st){
+  try {
+    if (!st?.isHand || isCtrl(st)) return null;
+    const av = st.side && wornAv(), H = av && clayAvHand(av);
+    if (H && H[st.side]?.length) {
+      const s = H[st.side].find(q => q.name === st.side + 'IndexDistal' && q.type === 0);
+      if (s) {
+        const M = s.bone.matrixWorld, k = _cV2.setFromMatrixScale(M).x, a = s.a.clone().applyMatrix4(M), b = s.b.clone().applyMatrix4(M), o = new V().setFromMatrixPosition(M);
+        const [e, f] = a.distanceToSquared(o) > b.distanceToSquared(o) ? [a, b] : [b, a];   // (the end away from the joint)
+        const d = e.clone().sub(f); if (d.lengthSq() < 1e-10) d.copy(e).sub(o);
+        return d.lengthSq() < 1e-10 ? e : e.addScaledVector(d.normalize(), s.r*k);
+      }
+    }
+    const a = jp(st, 'index-finger-phalanx-distal'), b = jp(st, 'index-finger-tip'); if (!a || !b) return b || null;
+    const sc = player.scale.x, r = clamp(((clayJR(st, 'index-finger-phalanx-distal') ?? 0.0085) + (clayJR(st, 'index-finger-tip') ?? 0.0075))/2*sc, 0.004*sc, 0.012*sc);
+    const d = b.clone().sub(a), l = d.length(); if (l < 1e-4) return b;
+    d.divideScalar(l); return b.addScaledVector(d, r - Math.min(r*0.6, l*0.4));   // (as clayTools pulls the capsule end back, then its round end)
+  } catch (e) { return jp(st, 'index-finger-tip'); }
+}
 const clayBoxT = (key, c, ax, ay, az, hx, hy, hz, o = {}) => clayTOpt({ key, type:1, c, ax, ay, az, hx, hy, hz }, o);
 const clayCylT = (key, c, ax, r, hh, o = {}) => clayTOpt({ key, type:2, c, ax, r, hh }, o);
 const CLAY_FLOOR = clayBoxT('floor', new V(0, -1, 0), new V(1, 0, 0), new V(0, 1, 0), new V(0, 0, 1), 500, 1, 500, { stat:true });
@@ -4681,6 +4703,21 @@ function clayMove(S, E){
   if (S.type === 0) return Math.max(S.a.distanceTo(E.a), S.b.distanceTo(E.b));
   if (S.type === 1) return S.c.distanceTo(E.c) + Math.max(S.ax.distanceTo(E.ax), S.ay.distanceTo(E.ay), S.az.distanceTo(E.az))*Math.hypot(S.hx, S.hy, S.hz);
   return S.c.distanceTo(E.c) + S.ax.distanceTo(E.ax)*Math.hypot(S.r, S.hh);
+}
+/* how far a capsule moves where it can meet the clay (the part of its line within the lump's box): on the wheel a
+   finger stick's handle end swings round much faster than its tip, and that should not set the substeps */
+function clayMoveNear(S, E, snap){
+  if (S === E || S.type !== 0 || !snap) return clayMove(S, E);
+  const L = E.a.distanceTo(E.b), k = Math.min(48, Math.max(1, Math.ceil(L/2)));
+  let t0 = -1, t1 = -1;
+  for (let j = 0; j <= k; j++) {   // (the copy knows the clay to about 4 cells out: the part of the line within that, or inside)
+    const t = j/k; _cV.copy(E.a).lerp(E.b, t);
+    if (claySnapPhi(snap, _cV.x, _cV.y, _cV.z) < 3.9) { if (t0 < 0) t0 = t; t1 = t; }
+  }
+  if (t0 < 0) return clayMove(S, E);
+  t0 = Math.max(0, t0 - 1/k); t1 = Math.min(1, t1 + 1/k);
+  let m = 0; for (const t of [t0, t1]) m = Math.max(m, _cV.copy(E.a).lerp(E.b, t).distanceTo(_cV2.copy(S.a).lerp(S.b, t)));
+  return m;
 }
 function clayGBox(G){   // [lo, hi] in voxels
   if (G.type === 0) return [[0, 1, 2].map(i => Math.min(G.a.getComponent(i), G.b.getComponent(i)) - G.r), [0, 1, 2].map(i => Math.max(G.a.getComponent(i), G.b.getComponent(i)) + G.r)];
@@ -4805,10 +4842,11 @@ function clayPieceStep(p, W, pass){
     const rc = rg.rsz[0]*rg.rsz[1]*rg.rsz[2]; clayEnsureWork(rc); if (rc > CLAY.workCells) return;
     cells += rc;
     const maxD = Math.max(0, ...c.items.map(x => x.mv));
-    const n = clamp(Math.ceil(maxD/CLAY.subStep), 1, 4);
+    const n = clamp(Math.ceil(Math.max(0, ...c.items.map(x => x.curve ? x.mv : Math.min(x.mv, clayMoveNear(x.S, x.E, snap))))/CLAY.subStep), 1, 4);
     // the pressure solve only where something moves against the clay and (by the CPU copy) touches it
     const touch = !snap || c.items.some(x => x.mv > 0 && (clayTouchSnap(snap, x.S, 2.5) || clayTouchSnap(snap, x.E, 2.5)));
-    const it = maxD < 0.02 || !touch ? 0 : rc < 150000 ? 2 : 1;
+    let it = maxD < 0.02 || !touch ? 0 : rc < 150000 ? 2 : 1;
+    if (n > 1 && it && CLAY.subLite !== false) it = 1;   // (several substeps: one V-cycle each, each starting from the last one's pressure)
     if (it || c.items.some(x => x.T.sharp && snap && clayBladeTouch(snap, x.S, x.E))) mod = true;   // (a fast cut can end outside the clay: its whole sweep counts)
     const rb = [rg.rmin.map(x => x - 3), rg.rmin.map((x, i) => x + rg.rsz[i] + 3)];
     const list = [...c.items, ...still.filter(x => clayBoxHit(clayGBox(x.E), rb)).map(x => ({ ...x, quiet:true })), ...stat.filter(x => clayBoxHit(clayGBox(x.E), rb))].slice(0, MT - 8);
@@ -4831,7 +4869,7 @@ function clayPieceStep(p, W, pass){
         }
       }
       const a = slot++, b = slot++;
-      const warm = CLAY.warm && it > 0 && (s > 0 || p.lastSolve === CLAY.frame - 1);
+      const warm = it > 0 && (CLAY.warm ? (s > 0 || p.lastSolve === CLAY.frame - 1) : (CLAY.subLite !== false && s > 0));
       claySlot(p, a, { ...rg, tc:cnt, tb:bS, te:bE, parity:0, warm }); claySlot(p, b, { ...rg, tc:cnt, tb:bS, te:bE, parity:1, warm });
       subs.push({ a, b, cnt, bE });
     }
@@ -4841,6 +4879,7 @@ function clayPieceStep(p, W, pass){
     plan.push({ rg, it, subs, lvBase, a0:subs[0].a }); nmax = Math.max(nmax, n);
     if (touch && maxD > 0.05) { const x = c.items[0], T = x.T; if (maxD > CLAY.snd) { CLAY.snd = maxD; CLAY.sndSharp = !!T.sharp; CLAY.sndAt = (T.type === 0 ? T.a : T.c).clone(); } }
   });
+  if (plan.length) CLAY.lastPlan = plan.map(q => [q.rg.rsz.join('x'), q.it, q.subs.length, q.subs[0].cnt]);   // (for checking from the console)
   let meas;
   if (plan.length) {
     for (const x of still) if (!x.inMeas && endAll.length < MT) { const o = new Float32Array(32); clayPackT(o, 0, x.E, x.E, x.E, x.T, true); endAll.push(o); }
@@ -4861,7 +4900,7 @@ function clayPieceStep(p, W, pass){
   for (const { rg, it, subs, lvBase, a0 } of plan) {
     for (const { a, b } of subs) {
       S_('k_creset', a, 1); S_('k_contact', a, rg.rsz); S_('k_vel', a, rg.rsz);
-      if (it) for (let k = 0, ks = rg.rsz[0]*rg.rsz[1]*rg.rsz[2] > 150000 ? CLAY.ksBig : 4; k < ks; k++) S_('k_smooth', a, rg.rsz);
+      if (it) for (let k = 0, ks = rg.rsz[0]*rg.rsz[1]*rg.rsz[2] > 150000 || (subs.length > 1 && CLAY.subLite !== false) ? CLAY.ksBig : 4; k < ks; k++) S_('k_smooth', a, rg.rsz);
       S_('k_div', a, rg.rsz);
       for (let k = 0; k < it; k++) clayVcycle(pass, p, a, b, rg.rsz, lvBase);
       if (it) S_('k_proj', a, rg.rsz);
@@ -6452,17 +6491,118 @@ function clayExhibitBuild(){
   pts.push(new THREE.Vector2(r0 + rc, H));
   const mat = new THREE.MeshStandardMaterial({ color:CLAY_STUDIO[CLAY.studio ?? 4].c, roughness:1, metalness:0, side:THREE.DoubleSide });
   const cove = new THREE.Mesh(new THREE.LatheGeometry(pts, 96), mat); cove.receiveShadow = true; g.add(cove);
-  g.add(new THREE.HemisphereLight(0xffffff, 0xffffff, 0.55));
+  const hemi = new THREE.HemisphereLight(0xffffff, 0xffffff, 0.55); g.add(hemi);
   const key = new THREE.SpotLight(0xfff6ea, 7, 7, 0.75, 1, 1.3); key.position.set(0.5, 2.4, 1.2); key.target.position.set(0, 0, 0); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -0.0003; key.shadow.radius = 6; g.add(key, key.target);
   const glow = new THREE.SpotLight(0xffffff, 5, 6, 0.9, 1, 1.1); glow.position.set(0, 0.25, 0.6); glow.target.position.set(0, 1.1, -2); g.add(glow, glow.target);   // (the wall behind lighter low down, darker up high)
   const fill = new THREE.PointLight(0xffffff, 0.35, 5); fill.position.set(-0.8, 0.6, 1); g.add(fill);
   const turn = new THREE.Group(); g.add(turn);
-  return { g, turn, at, top:0, mat };
+  return { g, turn, at, top:0, mat, L:{ hemi, key, glow, fill } };
 }
+/* the light in the studio, and the room the glaze reflects: a few set-ups, switched with the round button after the colours.
+   key: the main spot (colour, strength, where from, cone, softness of its shadow); env: the room the pieces reflect */
+const CLAY_EXLIGHT = [
+  { jp:'やわらか', en:'Soft', ic:'☁️', hemi:[0xffffff, 0xffffff, 0.55], key:[0xfff6ea, 7, [0.5, 2.4, 1.2], 0.75, 1, 6], glow:[0xffffff, 5], fill:[0xffffff, 0.35, [-0.8, 0.6, 1]], room:1, env:'room', ei:0.7 },
+  { jp:'窓の光', en:'Window light', ic:'🪟', hemi:[0xfff4e6, 0xe8e2da, 0.32], key:[0xfff0dc, 11, [-1.7, 1.5, 0.5], 0.6, 0.85, 3], glow:[0xfff3e2, 3], fill:[0xdfe8ff, 0.25, [1.0, 0.7, 0.8]], room:0.95, env:'window', ei:1.0 },
+  { jp:'スポット', en:'Spotlight', ic:'🔦', hemi:[0xffffff, 0xffffff, 0.06], key:[0xfff2e0, 16, [0.15, 2.9, 0.45], 0.32, 0.55, 2], glow:[0xffffff, 0.5], fill:[0xffffff, 0.05, [-0.8, 0.6, 1]], room:0.4, env:'dark', ei:1.0 },
+  { jp:'明るい', en:'Bright', ic:'☀️', hemi:[0xffffff, 0xffffff, 1.25], key:[0xffffff, 4, [0.3, 2.6, 1.6], 1.0, 1, 10], glow:[0xffffff, 6], fill:[0xffffff, 0.8, [-0.8, 0.6, 1]], room:1.04, env:'softbox', ei:1.0 },
+  { jp:'夕暮れ', en:'Dusk', ic:'🌇', hemi:[0x8ea8dc, 0xffcfa8, 0.4], key:[0xffa25a, 10, [1.5, 0.75, 0.9], 0.7, 0.9, 4], glow:[0xffc79a, 3], fill:[0x7f90ff, 0.55, [-1.0, 0.9, 0.6]], room:0.9, env:'sky', ei:0.85 },
+  // rooms drawn here, each with its brightest light at the front right; the key light comes from there too
+  { jp:'写真スタジオ', en:'Photo studio', ic:'📷', hemi:[0xffffff, 0xf2f2f2, 0.45], key:[0xffffff, 8, [1.0, 1.75, 1.45], 0.8, 1, 6], glow:[0xffffff, 4], fill:[0xffffff, 0.35, [-0.8, 0.6, 1]], room:1, env:'studio', ei:0.8 },
+  { jp:'白い部屋', en:'White room', ic:'🏠', hemi:[0xfff6ea, 0xd9c6a8, 0.45], key:[0xfff2e0, 9, [1.4, 0.75, 2.0], 0.7, 0.9, 4], glow:[0xfff3e2, 3], fill:[0xe4ecff, 0.3, [-1.0, 0.7, 0.8]], room:0.97, env:'whiteroom', ei:0.9 },
+  { jp:'倉庫', en:'Warehouse', ic:'🏭', hemi:[0xe8eef5, 0x9a9488, 0.5], key:[0xf1f6ff, 9, [0.75, 2.1, 1.1], 0.75, 1, 5], glow:[0xeef3ff, 3], fill:[0xffffff, 0.3, [-0.8, 0.6, 1]], room:0.92, env:'warehouse', ei:0.9 },
+  { jp:'森', en:'Forest', ic:'🌲', hemi:[0xd8ecc8, 0x5a4a32, 0.5], key:[0xfff0c8, 9, [1.05, 1.65, 1.5], 0.7, 0.85, 5], glow:[0xeaf5dc, 2.5], fill:[0x9fc4ff, 0.3, [-1.0, 0.8, 0.6]], room:0.9, env:'forest', ei:0.9 },
+  { jp:'運河の街', en:'Canal town', ic:'🛶', hemi:[0xcfe3ff, 0xd8c2a0, 0.55], key:[0xfff3dc, 10, [1.25, 1.2, 1.8], 0.65, 0.8, 3], glow:[0xfff6e8, 3], fill:[0xcfe0ff, 0.35, [-1.0, 0.8, 0.8]], room:1, env:'town', ei:0.9 },
+];
+// the rooms to reflect: RoomEnvironment for the first, the others drawn here as a lit sphere with bright panels
+function clayEnvScene(kind){
+  const sc = new THREE.Scene(), sph = new THREE.SphereGeometry(10, 48, 24), P = sph.attributes.position, col = new Float32Array(P.count*3);
+  const grad = { window:[[0.32, 0.31, 0.3], [0.26, 0.24, 0.22], [0.14, 0.12, 0.11]], dark:[[0.012, 0.012, 0.014], [0.01, 0.01, 0.01], [0.006, 0.006, 0.006]],
+    softbox:[[1.0, 1.0, 1.0], [0.85, 0.85, 0.85], [0.6, 0.6, 0.6]], sky:[[0.28, 0.42, 0.85], [1.5, 0.85, 0.5], [0.22, 0.17, 0.15]],
+    studio:[[0.03, 0.03, 0.035], [0.05, 0.05, 0.05], [0.75, 0.75, 0.74]], whiteroom:[[0.78, 0.76, 0.72], [0.82, 0.79, 0.73], [0.42, 0.28, 0.16]],
+    warehouse:[[0.3, 0.31, 0.33], [0.42, 0.42, 0.4], [0.32, 0.31, 0.29]], forest:[[0.32, 0.42, 0.3], [0.48, 0.55, 0.42], [0.17, 0.13, 0.08]],
+    town:[[0.3, 0.48, 0.95], [1.0, 1.02, 1.1], [0.36, 0.31, 0.26]] }[kind];
+  for (let i = 0; i < P.count; i++) { const y = P.getY(i)/10, [a, b, c] = y > 0 ? [grad[1], grad[0], y] : [grad[1], grad[2], -y]; for (let k = 0; k < 3; k++) col[i*3 + k] = a[k] + (b[k] - a[k])*Math.pow(c, 0.7); }
+  sph.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  sc.add(new THREE.Mesh(sph, new THREE.MeshBasicMaterial({ vertexColors:true, side:THREE.BackSide })));
+  const panel = (w, h, at, rgb) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ side:THREE.DoubleSide })); m.material.color.setRGB(...rgb); m.position.set(...at); m.lookAt(0, 0, 0); sc.add(m); };
+  if (kind === 'window') { panel(4.5, 5.5, [-7, 2, 1], [7, 6.6, 6]); panel(2, 3, [6, 1, -3], [0.6, 0.65, 0.75]); }
+  if (kind === 'dark') { panel(7, 0.7, [0, 8.5, 0.5], [9, 8.6, 8]); panel(1.2, 3, [-3, 2, -7], [0.8, 0.8, 0.85]); }
+  if (kind === 'softbox') { panel(4, 4, [-5, 4, 5], [3.2, 3.2, 3.2]); panel(4, 4, [5, 4, 5], [2.6, 2.6, 2.6]); panel(6, 2, [0, 8, 0], [2, 2, 2]); }
+  if (kind === 'sky') panel(1.3, 1.3, [6, 1.1, -5], [14, 8, 3.5]);
+  // the drawn rooms: a few large shapes are what a glaze shows (light sources bright, the rest as broad colour)
+  const K = (x, y, z, k = 9) => { const l = Math.hypot(x, y, z); return [x/l*k, y/l*k, z/l*k]; };   // (a direction, at distance k)
+  const box = (w, h, d, at, rgb) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial()); m.material.color.setRGB(...rgb); m.position.set(...at); m.lookAt(0, at[1], 0); sc.add(m); };
+  const disc = (r, at, rgb) => { const m = new THREE.Mesh(new THREE.CircleGeometry(r, 32), new THREE.MeshBasicMaterial({ side:THREE.DoubleSide })); m.material.color.setRGB(...rgb); m.position.set(...at); m.lookAt(0, 0, 0); sc.add(m); };
+  let sd = 7; const rnd = () => (sd = (sd*16807) % 2147483647)/2147483647;
+  if (kind === 'studio') {   // black drapes, a white floor and backdrop, a big umbrella light and a round light above
+    disc(1.9, K(0.41, 0.7, 0.58), [14, 14, 13.5]); disc(1.1, [0, 8.8, 0], [7, 7, 7]);
+    panel(9, 3.5, [0, 1.2, -8.5], [0.85, 0.85, 0.84]); panel(1.4, 2.4, K(-0.8, 0.3, 0.5), [1.6, 1.6, 1.6]);
+  }
+  if (kind === 'whiteroom') {   // white walls, a wooden floor, a wide window with daylight, two doors
+    const w = K(0.56, 0.22, 0.8); panel(4.4, 3.2, w, [6.2, 6.5, 7]);
+    const n = new V(...w).normalize(), up = new V(0, 1, 0), sd2 = new V().crossVectors(up, n).normalize();
+    for (const [dx, dy, ww, hh] of [[0, 0, 0.12, 3.2], [0, 0, 4.4, 0.12]]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(ww, hh), new THREE.MeshBasicMaterial({ side:THREE.DoubleSide })); m.material.color.setRGB(0.55, 0.52, 0.48); m.position.set(...w).addScaledVector(n, -0.05).addScaledVector(sd2, dx).addScaledVector(up, dy); m.lookAt(0, 0, 0); sc.add(m); }
+    panel(1.3, 2.6, [-7.5, -0.4, -4], [0.35, 0.22, 0.14]); panel(1.3, 2.6, [-2, -0.4, -8.6], [0.62, 0.6, 0.56]);
+  }
+  if (kind === 'warehouse') {   // rows of strip lights under a high roof, windows along one side
+    for (let i = -3; i <= 3; i++) for (let j = -2; j <= 2; j++) { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.35, 2.6), new THREE.MeshBasicMaterial({ side:THREE.DoubleSide })); m.material.color.setRGB(11, 11.5, 12); m.position.set(i*2.0, 7.6, j*3.2 + (i % 2)*0.8); m.rotation.x = Math.PI/2; sc.add(m); }
+    for (let i = 0; i < 5; i++) panel(1.8, 1.2, [-8.6, 3, -4 + i*2.2], [1.4, 1.5, 1.7]);
+    for (let i = 0; i < 6; i++) box(0.5, 9, 0.5, [Math.cos(i*1.05)*7, 0, Math.sin(i*1.05)*7], [0.16, 0.16, 0.17]);
+  }
+  if (kind === 'forest') {   // trunks all round, gaps of sky above, low sun through the trees
+    disc(0.7, K(0.43, 0.67, 0.61), [26, 22, 15]);
+    for (let i = 0; i < 9; i++) { const a = rnd()*Math.PI*2, e = 0.75 + rnd()*0.2; disc(0.8 + rnd()*1.4, [Math.cos(a)*Math.cos(e)*9, Math.sin(e)*9, Math.sin(a)*Math.cos(e)*9], [1.4, 1.6, 1.9]); }
+    for (let i = 0; i < 40; i++) { const a = rnd()*Math.PI*2, r = 4 + rnd()*4.5, w = 0.15 + rnd()*0.35; box(w, 16, w, [Math.cos(a)*r, 0, Math.sin(a)*r], [0.06 + rnd()*0.04, 0.045, 0.03]); }
+  }
+  if (kind === 'town') {   // a canal: houses in warm colours on both banks, water between, a high sun
+    disc(0.55, K(0.5, 0.47, 0.72), [40, 36, 30]);
+    const cols = [[0.75, 0.55, 0.3], [0.7, 0.38, 0.26], [0.86, 0.8, 0.66], [0.62, 0.5, 0.38], [0.8, 0.66, 0.45]];
+    for (const side of [-1, 1]) for (let i = 0; i < 9; i++) { const z = -8 + i*2, h = 3 + rnd()*3; box(1.9, h, 2.2, [side*(4.2 + rnd()*0.6), -1.3 + h/2, z], cols[Math.floor(rnd()*cols.length)]); }
+    const wtr = new THREE.Mesh(new THREE.PlaneGeometry(5.5, 20), new THREE.MeshBasicMaterial()); wtr.material.color.setRGB(0.12, 0.2, 0.22); wtr.rotation.x = -Math.PI/2; wtr.position.y = -1.4; sc.add(wtr);
+  }
+  return sc;
+}
+function clayEnvOf(kind){
+  if (kind === 'room') return clayEnv();
+  const C2 = CLAY.envK || (CLAY.envK = {});
+  if (!C2[kind]) C2[kind] = (async () => {
+    try { const PG = GPUX.WG?.PMREMGenerator || THREE.PMREMGenerator, pg = new PG(renderer); return pg.fromScene(clayEnvScene(kind), 0.04).texture; }
+    catch (e) { console.warn('clay env', kind, e); return null; }
+  })();
+  return C2[kind];
+}
+function clayExLight(i = CLAY.exLight ?? 0){
+  i = ((i % CLAY_EXLIGHT.length) + CLAY_EXLIGHT.length) % CLAY_EXLIGHT.length; CLAY.exLight = i;
+  const P = CLAY_EXLIGHT[i], E = CLAY.ex;
+  if (E?.L) {
+    const { hemi, key, glow, fill } = E.L;
+    hemi.color.setHex(P.hemi[0]); hemi.groundColor.setHex(P.hemi[1]); hemi.intensity = P.hemi[2];
+    key.color.setHex(P.key[0]); key.intensity = P.key[1]; key.position.set(...P.key[2]); key.angle = P.key[3]; key.penumbra = P.key[4]; key.shadow.radius = P.key[5];
+    glow.color.setHex(P.glow[0]); glow.intensity = P.glow[1];
+    fill.color.setHex(P.fill[0]); fill.intensity = P.fill[1]; fill.position.set(...P.fill[2]);
+    clayStudioColor(CLAY.studio ?? 4);
+    /* what the pieces reflect: the exhibition's copies get a fresh copy of their material for each light (the WebGPU
+       renderer does not take a second change of envMap on a material it has drawn), the workshop's own stay as they are */
+    const want = i;
+    clayEnvOf(P.env).then(env => {
+      if (!env || CLAY.exLight !== want || !CLAY.exhibit) return;
+      E.turn.traverse(o => {
+        if (!o.isMesh || Array.isArray(o.material)) return;
+        const orig = o.userData.exOrig || o.material; if (!orig || !('envMap' in orig) || !orig.envMap) return;
+        o.userData.exOrig = orig;
+        const m = orig.clone(); m.envMap = env; m.envMapIntensity = orig.envMapIntensity*P.ei/0.7;
+        if (o.material !== orig) o.material.dispose(); o.material = m;
+      });
+    });
+  }
+  const b = document.getElementById('clayexlight');
+  if (b) { b.textContent = P.ic; b.title = (JA ? '照明: ' + P.jp : 'Light: ' + P.en) + (JA ? '(押すと切り替え)' : ' (press to change)'); b.setAttribute('aria-label', b.title); }
+}
+function clayExEnvBack(){ CLAY.ex?.turn.traverse(o => { if (o.isMesh && o.userData.exOrig) { if (o.material !== o.userData.exOrig) o.material.dispose(); o.material = o.userData.exOrig; delete o.userData.exOrig; } }); }
 function clayStudioColor(i){
-  CLAY.studio = i; const c = CLAY_STUDIO[i].c;
-  if (CLAY.ex) CLAY.ex.mat.color.setHex(c);
-  if (CLAY.exhibit && scene.background?.isColor) scene.background.setHex(c).multiplyScalar(0.8);
+  CLAY.studio = i; const c = CLAY_STUDIO[i].c, k = CLAY_EXLIGHT[CLAY.exLight ?? 0].room;
+  if (CLAY.ex) CLAY.ex.mat.color.setHex(c).multiplyScalar(k);
+  if (CLAY.exhibit && scene.background?.isColor) scene.background.setHex(c).multiplyScalar(0.8*k);
   document.querySelectorAll('#clayexcols .sw').forEach((b, k) => b.classList.toggle('on', k === i));
 }
 function clayExhibit(on = !CLAY.exhibit){
@@ -6516,6 +6656,7 @@ function clayExhibit(on = !CLAY.exhibit){
     if (!E.g.parent) scene.add(E.g); E.g.visible = true;
     CLAY.exBg = scene.background?.isColor ? scene.background.clone() : null; CLAY.exFog = scene.fog ? { c:scene.fog.color.clone(), n:scene.fog.near, f:scene.fog.far } : null;
     if (scene.fog) { scene.fog.near = 1e4; scene.fog.far = 2e4; } { let i; do { i = Math.floor(Math.random()*CLAY_STUDIO.length); } while (CLAY_STUDIO.length > 1 && i === CLAY.studio); clayStudioColor(i); }   // (a colour picked at random each time)
+    clayExLight();   // (the light as it was last chosen)
     CLAY.exCam = { p:camera.position.clone(), t:controls.target.clone() };
     const look = E.at.clone().add(new V(0, E.top + Math.max(0.05, size.y*0.45), 0)), par = camera.parent, L = v => par ? par.worldToLocal(v.clone()) : v.clone();
     const dist = Math.max(0.38, r*5.5);
@@ -6524,7 +6665,7 @@ function clayExhibit(on = !CLAY.exhibit){
   } else {
     if (!CLAY.exhibit) return;
     if (CLAY.rec) clayRecStop(true);
-    CLAY.ex.g.visible = false; for (const o of CLAY.exHidden || []) o.visible = true; CLAY.exHidden = [];
+    CLAY.ex.g.visible = false; for (const o of CLAY.exHidden || []) o.visible = true; CLAY.exHidden = []; clayExEnvBack();
     if (CLAY.exBg && scene.background?.isColor) scene.background.copy(CLAY.exBg); if (CLAY.exFog && scene.fog) { scene.fog.color.copy(CLAY.exFog.c); scene.fog.near = CLAY.exFog.n; scene.fog.far = CLAY.exFog.f; }
     if (CLAY.exCam) { camera.position.copy(CLAY.exCam.p); controls.target.copy(CLAY.exCam.t); controls.update(); }
     CLAY.exhibit = false; document.body.classList.remove('clayex');
@@ -7272,13 +7413,14 @@ function clayFxDing(){
 // going into VR: the first page's title and the VRM drop card are done with (they would still be there afterwards, in the exhibition)
 renderer.xr.addEventListener('sessionstart', () => { try { clayPcHello(); } catch (e) {} });
 
-/* ---------- the selected thing can be a piece of clay: the one last held, touched or pressed (shown faintly lit);
+/* ---------- the selected thing can be a piece of clay: the one last held, touched or pressed (no tint: it keeps its own colour);
    choosing a thing unselects the clay and the other way round ---------- */
 function claySelUI(){
   let p = CLAY.lastPiece; if (p && !CLAY.pieces.includes(p)) p = CLAY.lastPiece = null;
   if (p && p !== CLAY.selPrev && SB.sel) setSel(null);   // (clay chosen: no thing chosen)
+  if (p && p !== CLAY.selPrev) SB.selAv = null;   // (nor an avatar)
   if (p !== CLAY.selPrev) {
-    for (const q of [CLAY.selPrev, p]) { if (!q || !CLAY.pieces.includes(q)) continue; const e = q === p ? 0x0e3a2c : 0x000000; for (const m of [q.mat, q.fmesh?.material]) { if (m?.emissive) { m.emissive.setHex(e); m.emissiveIntensity = 1; } } }
+    for (const q of [CLAY.selPrev, p]) { if (!q || !CLAY.pieces.includes(q)) continue; const e = 0x000000; for (const m of [q.mat, q.fmesh?.material]) { if (m?.emissive) { m.emissive.setHex(e); m.emissiveIntensity = 1; } } }
     CLAY.selPrev = p;
     if (renderer.xr.isPresenting && typeof redrawPanel === 'function' && panelTitle) redrawPanel();   // (the VR inspector follows)
   }
@@ -7297,6 +7439,43 @@ setInterval(() => { try { claySelUI(); } catch (e) {} }, 150);
   on2('claysobj', () => clayToObject());
   on2('claysnone', () => { CLAY.lastPiece = null; }); }
 
+/* ---------- VR: an avatar taken hold of (by its body) becomes the chosen one: the inspector on the right offers to remove
+   it (press twice) or to make it a thing to place, standing where it is, as fired clay does ---------- */
+function avSelUI(){
+  let ch = false;
+  for (const st of inputs) {
+    const g = st.grab;
+    if (g?.type === 'body' && g.av && st.avSelSeen !== g) {
+      st.avSelSeen = g; if (SB.sel) setSel(null); SB.selMirror = false; CLAY.lastPiece = null; SB.selAv = g.av; SB.avDelArm = null; ch = true;
+    }
+    if (g?.type !== 'body') st.avSelSeen = null;
+  }
+  if (SB.selAv && !avatars.includes(SB.selAv)) { SB.selAv = null; ch = true; }
+  if (SB.avDelArm && performance.now() > SB.avDelArm.until) { SB.avDelArm = null; ch = true; }
+  if (ch !== CLAY.avSelCh || ch) { if (renderer.xr.isPresenting && typeof redrawPanel === 'function' && panelTitle) redrawPanel(); }
+  CLAY.avSelCh = ch;
+}
+setInterval(() => { try { avSelUI(); } catch (e) {} }, 150);
+function avDelArmed(){ return !!SB.avDelArm && SB.avDelArm.av === SB.selAv && performance.now() < SB.avDelArm.until; }
+function avDeleteSel(){
+  const av = SB.selAv; if (!av || !avatars.includes(av)) return;
+  if (!avDelArmed()) { SB.avDelArm = { av, until:performance.now() + 4000 }; toast(t('もう一度押すとアバターを消します', 'Press again to remove the avatar')); return; }
+  SB.avDelArm = null; SB.selAv = null; removeAvatar(av); toast(t('アバターを消しました', 'Avatar removed'));
+}
+async function avToObject(av){
+  const vrm = av === CTX ? S.vrm : av?.s?.vrm;
+  if (!av || !vrm) { toast(t('置物にするアバターがありません', 'No avatar'), true); return; }
+  const out = bakeStill(vrm.scene, o => o.layers.mask === (1 << av.fp));
+  if (!out.children.length) { toast(t('置物にできるメッシュがありません', 'Nothing to make into a thing'), true); return; }
+  const at = new THREE.Box3().setFromObject(out).getCenter(new V()), name = (av.name || 'avatar') + t('(置物)', ' (thing)');
+  try {
+    inputs.forEach(st => { if (st.grab?.av === av) st.grab = null; });
+    await addModel(out, name, false, { pos:at });
+    SB.selAv = null; removeAvatar(av);
+    toast(t('置物にしました: ', 'Turned into a thing to place: ') + name);
+  } catch (e) { toast(t('置物にできませんでした: ', 'Could not: ') + (e.message || e), true); }
+}
+
 /* ---------- the sidebar's clay section ---------- */
 {
   const on = (id, fn, ic) => { const el = $('#' + id); if (!el) return; el.onclick = fn; if (ic) el.dataset.ic = ic; };
@@ -7304,7 +7483,7 @@ setInterval(() => { try { claySelUI(); } catch (e) {} }, 150);
   on('claypin', () => claySpawnObj('cpin'), '🥖'); on('clayknife', () => claySpawnObj('cknife'), '➖'); on('claystick', () => claySpawnObj('cstick'), '🥢'); on('clayfinger', () => claySpawnObj('cfinger'), '👉'); on('claysmooth', () => claySpawnObj('csmooth'), '🪶'); on('claytong', () => claySpawnObj('ctong'), '🥢');
   on('clayclear', () => clayClear(), '🧹'); on('claymovemode', () => clayPcMoveMode(), '✋'); on('clayonwheel', () => clayOnWheel(), '🏺'); on('claymovemode2', () => clayPcMoveMode()); on('clayonwheel2', () => clayWheelQuick());
   on('claydry', () => clayDryAll(), '🌬️'); on('clayfire', () => clayFireAll(), '🔥'); on('clayglb', () => clayExportGLB(), '💾'); on('clayenvpng', () => clayEnvPNG(), '🌐'); on('claynext', () => CLAY.nextFn?.()); on('clayreset', () => clayReset()); on('clayexbtn', () => clayExhibit(true)); on('clayexend', () => clayExhibit(false)); on('clayrec', () => clayRecord()); on('clayphoto', () => clayPhoto());
-  { const cc = $('#clayexcols'); if (cc) CLAY_STUDIO.forEach((c, i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn sw'; b.title = JA ? c.jp : c.en; b.setAttribute('aria-label', b.title); b.style.background = '#' + c.c.toString(16).padStart(6, '0'); b.onclick = () => clayStudioColor(i); cc.appendChild(b); }); } for (const v of ['px', 'nx', 'pz', 'py']) on('view' + v, () => clayView(v));
+  { const cc = $('#clayexcols'); if (cc) CLAY_STUDIO.forEach((c, i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn sw'; b.title = JA ? c.jp : c.en; b.setAttribute('aria-label', b.title); b.style.background = '#' + c.c.toString(16).padStart(6, '0'); b.onclick = () => clayStudioColor(i); cc.appendChild(b); }); if (cc) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn sw lt'; b.id = 'clayexlight'; b.onclick = () => { clayExLight((CLAY.exLight ?? 0) + 1); const P = CLAY_EXLIGHT[CLAY.exLight]; toast((JA ? '照明: ' + P.jp : 'Light: ' + P.en)); }; cc.appendChild(b); clayExLight(CLAY.exLight ?? 0); } } for (const v of ['px', 'nx', 'pz', 'py']) on('view' + v, () => clayView(v));
   { const tg = $('#sidetog'); if (tg) tg.onclick = () => { const a = $('#app'), on = a.classList.toggle('noside'); tg.setAttribute('aria-expanded', String(!on)); }; } on('clayfix', () => clayFixSel(), '📌');
   on('clayglaze', () => claySpawnObj('cglaze'), '🖌️'); on('claydip', () => claySpawnObj('cdip'), '🪣'); on('clayglass', () => claySpawnObj('cglass'), '💎'); on('claybrush', () => claySpawnObj('cbrush'), '🖌️');
   const cols = $('#claycols');
@@ -8061,7 +8240,7 @@ function mirrorNear(p){
   return Math.abs(l.x) < MW/2 + 0.07 && l.y > -0.03 && l.y < MH + 0.1 && Math.abs(l.z) < 0.05;
 }
 // the mirror can be selected (inspector: lock, remove) and locked in place
-function selectMirror(){ const o = SB.sel; SB.sel = null; if (o && objs.includes(o)) markObj(o); SB.selMirror = true; sbUI(); }
+function selectMirror(){ const o = SB.sel; SB.sel = null; SB.selAv = null; if (o && objs.includes(o)) markObj(o); SB.selMirror = true; sbUI(); }
 function setMirrorLock(on){
   S.mirrorLocked = on; inputs.forEach(st => { if (on && st.grab?.type === 'mirror') st.grab = null; });
   const b = $('#mirrorlock'); if (b) b.textContent = on ? t('ミラーの固定を解除', 'Unlock the mirror') : t('ミラーを固定', 'Lock the mirror');
@@ -8545,9 +8724,9 @@ function pinchWatchdog(dt){
 
 /* --- a notice that floats in front of you in VR (the page's toast is not visible inside the headset) --- */
 const vrNote = (() => {
-  const c = document.createElement('canvas'); c.width = 1024; c.height = 160;
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 400;
   const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(0.64, 0.1), new THREE.MeshBasicMaterial({ map:tex, transparent:true, depthTest:false }));
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(0.64, 0.25), new THREE.MeshBasicMaterial({ map:tex, transparent:true, depthTest:false }));
   m.renderOrder = 1002; m.visible = false; scene.add(m);
   return { m, c, tex, until:0 };
 })();
@@ -8557,10 +8736,28 @@ function vrToast(msg, err){
   x.clearRect(0, 0, w, h); rr(x, 4, 4, w - 8, h - 8, 40); x.fillStyle = err ? 'rgba(120,28,22,.94)' : 'rgba(29,32,40,.94)'; x.fill();
   x.lineWidth = 5; x.strokeStyle = err ? '#ff8a7a' : '#f2b35e'; x.stroke();
   x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle';
-  let fs = 46; x.font = `700 ${fs}px "Zen Kaku Gothic New", sans-serif`;
-  while (x.measureText(msg).width > w - 60 && fs > 22) { fs -= 2; x.font = `700 ${fs}px "Zen Kaku Gothic New", sans-serif`; }
-  x.fillText(msg, w/2, h/2 + 2);
-  vrNote.tex.needsUpdate = true; vrNote.until = performance.now() + 3200;
+  msg = String(msg);
+  const wrap = (fs, max) => {   // lines: a new one after each 。 and at each newline, then wherever the width runs out (words kept whole)
+    x.font = `700 ${fs}px "Zen Kaku Gothic New", sans-serif`;
+    const out = [];
+    for (const para of msg.replace(/。(?=.)/g, '。\n').split('\n')) {
+      let line = '';
+      for (const tk of para.match(/[A-Za-z0-9.,:;'’!?()\-\/]+\s*|\s+|./gu) || []) {
+        if (line && x.measureText(line + tk).width > max && !/^[、。,.)）」』!?！？]/.test(tk)) { out.push(line.trimEnd()); line = tk.trimStart(); }
+        else line += tk;
+      }
+      if (line.trim()) out.push(line.trim());
+    }
+    return out;
+  };
+  let fs = 44, lines = wrap(fs, w - 90);
+  while ((lines.length*fs*1.3 > h - 40 || lines.some(l => x.measureText(l).width > w - 70)) && fs > 26) { fs -= 2; lines = wrap(fs, w - 90); }
+  const lh = fs*1.3, bh = Math.min(h - 8, lines.length*lh + 44), y0 = (h - bh)/2;
+  x.clearRect(0, 0, w, h); rr(x, 4, y0, w - 8, bh, 36); x.fillStyle = err ? 'rgba(120,28,22,.94)' : 'rgba(29,32,40,.94)'; x.fill();
+  x.lineWidth = 5; x.strokeStyle = err ? '#ff8a7a' : '#f2b35e'; x.stroke();
+  x.fillStyle = '#fff';
+  lines.forEach((l, i) => x.fillText(l, w/2, h/2 + (i - (lines.length - 1)/2)*lh + 2));
+  vrNote.tex.needsUpdate = true; vrNote.until = performance.now() + Math.min(9000, 3200 + Math.max(0, msg.length - 24)*70);   // (longer ones stay longer)
 }
 function updateVrNote(){
   const m = vrNote.m;
@@ -10032,17 +10229,20 @@ let panelBar, panelTitle, panelBg;
   panelBar = makeBar(0.2); panelBar.position.set(-PW/2 - 0.022, -0.115, 0.004); panel.add(panelBar);
   if (!PANEL_DEF.clayInsp) {   // (once: the inspector's own buttons only for a thing; the clay's own for clay)
     PANEL_DEF.clayInsp = true;
-    for (const d of PANEL_DEF) if (d.insp && d.id !== 'insp-h') { const sh = d.show; d.show = () => !claySelOn() && (sh ? sh() : true); }
-    const h = PANEL_DEF.find(d => d.id === 'insp-h'); if (h) { const lb = h.label; h.label = () => claySelOn() ? t('選んだ粘土', 'Clay chosen') + ({ dry:t('(乾燥)', ' (dry)'), fired:t('(焼き上がり)', ' (fired)') }[CLAY.lastPiece.fstate] || '') : lb(); }
+    for (const d of PANEL_DEF) if (d.insp && d.id !== 'insp-h') { const sh = d.show; d.show = () => !claySelOn() && !avSelOn() && (sh ? sh() : true); }
+    const h = PANEL_DEF.find(d => d.id === 'insp-h'); if (h) { const lb = h.label; h.label = () => avSelOn() ? t('選んだアバター: ', 'Avatar chosen: ') + (SB.selAv.name || '').slice(0, 18) : claySelOn() ? t('選んだ粘土', 'Clay chosen') + ({ dry:t('(乾燥)', ' (dry)'), fired:t('(焼き上がり)', ' (fired)') }[CLAY.lastPiece.fstate] || '') : lb(); }
     const at = PANEL_DEF.findIndex(d => d.id === 'insp-h') + 1;
     PANEL_DEF.splice(at, 0,
       { page:'insp', insp:true, id:'insp-cdel', show:claySelOn, label:() => '🗑️ ' + t('粘土を消す', 'Remove the clay'), click:() => { if (CLAY.lastPiece) clayDelete(CLAY.lastPiece); } },
       { page:'insp', insp:true, id:'insp-cobj', show:claySelOn, dim:() => CLAY.lastPiece?.fstate !== 'fired', label:() => '🧩 ' + t('置物にする', 'Make it a thing'), click:() => { if (CLAY.lastPiece?.fstate === 'fired') clayToObject(); else toast(t('置物にできるのは焼き上がった粘土です', 'Only fired clay can become a thing')); } },
-      { page:'insp', insp:true, id:'insp-coff', show:claySelOn, label:() => '✖️ ' + t('選ぶのをやめる', 'Deselect'), click:() => { CLAY.lastPiece = null; } });
+      { page:'insp', insp:true, id:'insp-coff', show:claySelOn, label:() => '✖️ ' + t('選ぶのをやめる', 'Deselect'), click:() => { CLAY.lastPiece = null; } },
+      { page:'insp', insp:true, id:'insp-adel', show:avSelOn, active:() => avDelArmed(), label:() => '🗑️ ' + (avDelArmed() ? t('もう一度押すと消えます', 'Press again to remove') : t('アバターを消す', 'Remove the avatar')), click:() => avDeleteSel() },
+      { page:'insp', insp:true, id:'insp-aobj', show:avSelOn, label:() => '🧩 ' + t('置物にする', 'Make it a thing'), click:() => { if (SB.selAv) avToObject(SB.selAv); } },
+      { page:'insp', insp:true, id:'insp-aoff', show:avSelOn, label:() => '✖️ ' + t('選ぶのをやめる', 'Deselect'), click:() => { SB.selAv = null; } });
     const s2 = PANEL_DEF.findIndex(d => d.id === 'insp2-h') + 1;
     PANEL_DEF.splice(s2, 0, { page:'insp', insp:true, sub:true, id:'insp2-cgrav', w:2*PBW + PGAP, show:claySelOn, label:() => '🟤 ' + t('粘土の重力: ', 'Clay gravity: ') + (CLAY.grav ? t('オン', 'on') : t('オフ', 'off')), active:() => CLAY.grav, click:() => clayGrav(!CLAY.grav) });
-    for (const d of PANEL_DEF) if (d.insp && d.sub && d.id !== 'insp2-h' && d.id !== 'insp2-cgrav') { const sh = d.show; d.show = () => !claySelOn() && (sh ? sh() : true); }
-    { const h2 = PANEL_DEF.find(d => d.id === 'insp2-h'); if (h2) { const sh = h2.show; h2.show = () => claySelOn() || (sh ? sh() : true); } }
+    for (const d of PANEL_DEF) if (d.insp && d.sub && d.id !== 'insp2-h' && d.id !== 'insp2-cgrav') { const sh = d.show; d.show = () => !claySelOn() && !avSelOn() && (sh ? sh() : true); }
+    { const h2 = PANEL_DEF.find(d => d.id === 'insp2-h'); if (h2) { const sh = h2.show; h2.show = () => claySelOn() || (!avSelOn() && (sh ? sh() : true)); } }
   }
   const SWF = PW - 2*PGAP;
   for (const d of PANEL_DEF) {
@@ -10068,7 +10268,8 @@ const GRP_COL = { misc:0x9fe3cf, cat:0x8fe9c6, insp:0x8fe9c6 };
 const grpBoxes = new Map(); let inspBg = null;
 var INSP = { on:false };
 function claySelOn(){ return !SB.sel && !SB.selMirror && !!CLAY.lastPiece && CLAY.pieces.includes(CLAY.lastPiece); }
-function inspOn(){ return renderer.xr.isPresenting && ((!!SB.sel && objs.includes(SB.sel)) || (!!SB.selMirror && S.mirror) || claySelOn()); }
+function avSelOn(){ return !SB.sel && !SB.selMirror && !claySelOn() && !!SB.selAv && avatars.includes(SB.selAv); }
+function inspOn(){ return renderer.xr.isPresenting && ((!!SB.sel && objs.includes(SB.sel)) || (!!SB.selMirror && S.mirror) || claySelOn() || avSelOn()); }
 function layoutPanel(){
   let col = 0, row = 0, used = false; const grp = new Map();
   const rowY = r => -TH - PGAP - PBH/2 - r*(PBH + PGAP);
