@@ -212,10 +212,13 @@ body.nogpu #splash,body.nogpu #splash[hidden]{display:flex!important}
 
 #resetrow{margin:2px 0 10px}
 #clayreset{width:100%;justify-content:center;border-color:var(--accent)}
-#claycap{position:absolute;top:58px;right:74px;z-index:6;display:flex;flex-direction:column;gap:6px;width:230px}
-#app:not(.noside) #claycap{right:434px}
-#claycap input{font:15px var(--f-body);color:#fff;background:transparent;border:0;border-radius:0;padding:4px 2px;outline:none;box-shadow:none;text-shadow:0 1px 3px rgba(0,0,0,.45)}
-#claycap input::placeholder{color:rgba(255,255,255,.7)}
+#capedit{position:absolute;z-index:6;display:flex;flex-direction:column;align-items:flex-start;gap:0}
+#capedit input{display:block;margin:0;padding:0;border:0;border-radius:0;outline:none;background:transparent;box-shadow:none;color:#fff;font-family:"Shippori Mincho","Yu Mincho","Hiragino Mincho ProN","Noto Serif JP",serif;line-height:1.2;text-shadow:0 1px 6px rgba(0,0,0,.28);caret-color:#fff;max-width:80vw}
+#capedit #claytitle{font-weight:600}
+#capedit #clayauthor{font-weight:400}
+#capedit input::placeholder{color:transparent}
+#capedit:hover input::placeholder,#capedit input:focus::placeholder{color:rgba(255,255,255,.5)}
+#capedit:hover input,#capedit input:focus{background:rgba(255,255,255,.06)}
 
 body.clayex #clayexbar{display:inline-flex;gap:8px;align-items:center}
 #clayexcols{display:inline-flex;gap:4px;margin-right:6px}
@@ -243,7 +246,7 @@ body.clayex #clayquick,body.clayex #clayglbtop,body.clayex #sidetog,body.clayex 
   <main id="stage">
     <canvas id="c" tabindex="0" aria-label="3Dビュー"></canvas>
     <div id="floattr"><span id="clayquick" style="display:none"><button class="btn" id="clayonwheel2" title="最後につかんだ粘土をろくろに載せる">🏺 ろくろ</button> <button class="btn" id="claymovemode2" title="粘土移動モード(M)">✋ 移動</button></span><span id="clayglbtop" style="display:none"><button class="btn primary" id="claynext"></button></span><button type="button" class="btn primary" id="clayexbtn" style="display:none">🖼️ 展示</button><span id="clayexbar"><span id="clayexcols"></span><a class="btn" id="clayxshare" target="_blank" rel="noopener" aria-describedby="clayxhelp">𝕏 共有<span id="clayxhelp" role="tooltip">Xの投稿画面を開きます。書き出した画像や動画は、投稿画面に添付してください</span></a><button type="button" class="btn primary" id="clayphoto" title="画像を書き出す">📷 画像</button><button type="button" class="btn primary" id="clayrec" title="動画を書き出す">🎬 動画</button> <button type="button" class="btn" id="clayexend" title="展示を終える">×展示</button></span><button type="button" id="sidetog" aria-label="メニュー" aria-expanded="false">☰</button></div>
-    <div id="claycap" style="display:none"><input id="claytitle" type="text" maxlength="80" placeholder="作品名" aria-label="作品名" autocomplete="off"><input id="clayauthor" type="text" maxlength="80" placeholder="作者名" aria-label="作者名" autocomplete="off"></div>
+    <div id="capedit" style="display:none"><input id="claytitle" type="text" maxlength="80" placeholder="作品名" aria-label="作品名" autocomplete="off" spellcheck="false"><input id="clayauthor" type="text" maxlength="80" placeholder="作者名" aria-label="作者名" autocomplete="off" spellcheck="false"></div>
     <div id="viewbtns" role="group" aria-label="視点"><button type="button" class="btn" id="viewpx" title="X 軸に沿って右から見る">右</button><button type="button" class="btn" id="viewnx" title="−X 軸に沿って左から見る">左</button><button type="button" class="btn" id="viewpz" title="Z 軸に沿って正面から見る">正面</button><button type="button" class="btn" id="viewpy" title="Y 軸に沿って上から見る">上</button></div>
     <div id="hud">
       <div class="seg" role="group" aria-label="モード">
@@ -6139,7 +6142,7 @@ function clayToolTip(o, part){
 function clayFinishStep(dt, presenting){
   clayGlbTop(); clayPaintUI(); clayExhibitStep(dt); clayAttachStep();
   { const eb = document.getElementById('clayexbtn'), show = !presenting && !CLAY.exhibit && CLAY.pieces.some(p => p.fstate === 'fired'); if (eb && show !== CLAY.exShow) { CLAY.exShow = show; eb.style.display = show ? '' : 'none'; } }
-  { const cb = document.getElementById('claycap'), show = !presenting && CLAY.pieces.some(p => p.fstate === 'fired'); if (cb && show !== CLAY.capShow) { CLAY.capShow = show; cb.style.display = show ? '' : 'none'; } }
+  { const cb = document.getElementById('capedit'), show = !presenting && CLAY.exhibit && !CLAY.rec; if (cb && show !== CLAY.capShow) { CLAY.capShow = show; cb.style.display = show ? '' : 'none'; if (show) clayCapLayout(); } }
   for (const p of CLAY.pieces) if (p.dryWant && !p.freezing && !p.reading && !p.held && p.snap && (p.snapFrame ?? -1) > (p.lastAct ?? -1) + 1) clayFreeze(p);
   const col = CLAY_COLS[CLAY.col] || CLAY_COLS[0];
   for (const o of objs) {
@@ -6408,7 +6411,7 @@ function clayExhibit(on = !CLAY.exhibit){
     if (camera.parent && camera.parent !== scene) for (const o of camera.parent.children) if (o !== camera && o.visible) { o.visible = false; CLAY.exHidden.push(o); }
     if (!E.g.parent) scene.add(E.g); E.g.visible = true;
     CLAY.exBg = scene.background?.isColor ? scene.background.clone() : null; CLAY.exFog = scene.fog ? { c:scene.fog.color.clone(), n:scene.fog.near, f:scene.fog.far } : null;
-    if (scene.fog) { scene.fog.near = 1e4; scene.fog.far = 2e4; } clayStudioColor(CLAY.studio ?? 4);
+    if (scene.fog) { scene.fog.near = 1e4; scene.fog.far = 2e4; } { let i; do { i = Math.floor(Math.random()*CLAY_STUDIO.length); } while (CLAY_STUDIO.length > 1 && i === CLAY.studio); clayStudioColor(i); }   // (a colour picked at random each time)
     CLAY.exCam = { p:camera.position.clone(), t:controls.target.clone() };
     const look = E.at.clone().add(new V(0, E.top + Math.max(0.05, size.y*sc*0.45), 0)), par = camera.parent, L = v => par ? par.worldToLocal(v.clone()) : v.clone();
     const dist = Math.max(0.38, r*5.5);
@@ -6434,7 +6437,7 @@ function clayExhibitStep(dt){
 if (!JA) { const a = document.getElementById('claytitle'), b = document.getElementById('clayauthor'); if (a) a.placeholder = a.ariaLabel = 'Title'; if (b) b.placeholder = b.ariaLabel = 'Artist'; }
 function clayCaption(){ const g = id => (document.getElementById(id)?.value || '').trim().slice(0, 80); return { title:g('claytitle'), author:g('clayauthor') }; }
 function clayCapStep(){
-  const cap = CLAY.exhibit ? clayCaption() : { title:'', author:'' }, key = cap.title + '\n' + cap.author;
+  const cap = CLAY.exhibit && (CLAY.rec || CLAY.capShot) ? clayCaption() : { title:'', author:'' }, key = cap.title + '\n' + cap.author;   // (on screen it is the editable overlay; drawn in 3D for the picture and the video)
   let H = CLAY.capHud;
   if (!cap.title && !cap.author) { if (H) H.mesh.visible = false; return; }
   if (!H) {
@@ -6521,8 +6524,8 @@ function clayRecUI(){ const b = document.getElementById('clayrec'); if (b) { b.t
 async function clayPhoto(){
   if (!CLAY.exhibit || CLAY.rec) return;
   try {
-    const W = 1920, H = 1080; renderer.setSize(W, H, false); camera.aspect = W/H; camera.updateProjectionMatrix(); clayCapStep();
-    renderer.render(scene, camera);
+    const W = 1920, H = 1080; renderer.setSize(W, H, false); camera.aspect = W/H; camera.updateProjectionMatrix(); CLAY.capShot = true; clayCapStep();
+    renderer.render(scene, camera); CLAY.capShot = false; clayCapStep();
     const blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
     resize(); camera.aspect = stage.clientWidth/stage.clientHeight; camera.updateProjectionMatrix();
     if (!blob) throw new Error('no image');
@@ -7091,6 +7094,19 @@ function clayDipPlace(){
 }
 addEventListener('resize', () => requestAnimationFrame(clayDipPlace));
 setInterval(clayDipPlace, 500);   // (also after the sidebar opens or closes)
+
+// the caption overlay: the same place, size and letters as the caption drawn in the picture, typed into directly
+function clayCapLayout(){
+  const e = document.getElementById('capedit'), cv = canvas; if (!e || !cv) return;
+  const H = cv.clientHeight, W = 0.7*H/2048;   // (the drawn caption: 2048 px across 0.7 of the view's height)
+  e.style.left = Math.round(cv.offsetLeft + 0.036*H + 16*W) + 'px'; e.style.top = Math.round(cv.offsetTop + 0.045*H + 24*W) + 'px';
+  const a = document.getElementById('claytitle'), b = document.getElementById('clayauthor');
+  if (a) { a.style.fontSize = (140*W).toFixed(1) + 'px'; a.style.letterSpacing = (6*W).toFixed(2) + 'px'; a.style.height = (140*W*1.32).toFixed(1) + 'px'; }
+  if (b) { b.style.fontSize = (84*W).toFixed(1) + 'px'; b.style.letterSpacing = (4*W).toFixed(2) + 'px'; }
+  for (const x of [a, b]) if (x) x.style.width = Math.max(4, (x.value || x.placeholder).length + 1) + 'em';
+}
+addEventListener('resize', () => { if (CLAY.capShow) clayCapLayout(); });
+for (const id of ['claytitle', 'clayauthor']) document.getElementById(id)?.addEventListener('input', clayCapLayout);
 
 /* ---------- the sidebar's clay section ---------- */
 {
