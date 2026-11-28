@@ -173,6 +173,12 @@ input[type=color]::-webkit-color-swatch{border:0;border-radius:4px}
 #app:not(.noside) #viewbtns{right:374px}
 #app:not(.noside) #paintbtns{right:424px}
 #app:not(.noside) #glazekinds{right:472px}
+#app:not(.noside) #brushkinds{right:472px}
+#brushkinds{position:absolute;top:60px;right:calc(max(14px,env(safe-area-inset-right,0px)) + 98px);display:flex;flex-direction:column;gap:5px;z-index:6}
+#brushkinds .btn{min-width:64px;padding:5px 8px;font-size:12px;background:transparent!important;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.6);box-shadow:none!important}
+#brushkinds .btn.on{background:rgba(143,233,198,.22)!important;outline:2px solid var(--accent);outline-offset:1px}
+#brushkinds .gkh{font:700 11px var(--f-body);letter-spacing:.08em;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.55);text-align:center}
+body.clayex #brushkinds{display:none!important}
 .btn{border-radius:0;background:rgba(15,69,55,.72);border-color:var(--line);letter-spacing:.04em}
 .btn:hover{background:rgba(26,104,82,.85)}
 .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
@@ -5395,6 +5401,7 @@ function clayTryGrabCtrl(st){
 /* ---------- the PC: drag on the clay = press it with a finger (wheel: deeper / shallower); Shift + drag = move it ---------- */
 function clayPcRay(e){ setNdc(e); raycaster.setFromCamera(ndc, camera); return { o:raycaster.ray.origin.clone(), d:raycaster.ray.direction.clone() }; }
 canvas.addEventListener('pointerdown', e => {
+  if (CLAY.pcPaint?.ending) CLAY.pcPaint = null;   // (a new press: the last line's thinning end stops where it is)
   if (renderer.xr.isPresenting || e.button !== 0 || CAMM.on || CLAY.exhibit) return;
   { const { o, d } = clayPcRay(e);
     if (clayWheelBtnRay(o, d, true)) { e.stopImmediatePropagation(); e.preventDefault(); return; }   // a button on a wheel
@@ -5452,7 +5459,14 @@ canvas.addEventListener('pointermove', e => {
   const { o, d } = clayPcRay(e), over = !!clayRay(o, d);
   if (over) { canvas.style.cursor = 'crosshair'; canvas.dataset.clay = '1'; } else if (canvas.dataset.clay) { canvas.style.cursor = ''; delete canvas.dataset.clay; }
 }, { capture:true });
-const clayPcEnd = () => { if (CLAY.pcPaint) { CLAY.pcPaint = null; controls.enabled = true; canvas.style.cursor = ''; return; } if (CLAY.pcMove?.sticky) return; if (CLAY.pc || CLAY.pcMove) { CLAY.pc = null; CLAY.pcMove = null; controls.enabled = true; canvas.style.cursor = ''; } };
+const clayPcEnd = () => {
+  if (CLAY.pcPaint) {
+    // the paintbrush (fired clay): not lifted at once; the line goes on thinning to a point as the mouse moves on (clayPcPaintStep ends it)
+    const P = CLAY.pcPaint;
+    if (P.p.fstate === 'fired' && P.p.fin) { if (!P.ending) { P.ending = performance.now(); P.Rend = P.lastR*CLAY.h || clayPcBrushR(); } }
+    else CLAY.pcPaint = null;
+    controls.enabled = true; canvas.style.cursor = ''; return;
+  } if (CLAY.pcMove?.sticky) return; if (CLAY.pc || CLAY.pcMove) { CLAY.pc = null; CLAY.pcMove = null; controls.enabled = true; canvas.style.cursor = ''; } };
 canvas.addEventListener('pointerup', clayPcEnd); canvas.addEventListener('pointercancel', clayPcEnd);
 canvas.addEventListener('wheel', e => {
   if (!CLAY.pc) return;
@@ -6035,9 +6049,12 @@ function clayView(dir){
 
 /* PC brush: glaze (6 mm) on dried clay; paint on fired clay starts as a dot where pressed and widens, the longer the button
    is held, to the paintbrush size (in about 0.8 s). Painted once a frame, through every point the mouse went. */
+const CLAY_PC_TAPER = 350;   // (ms: after the button is let go, the line thins to a point, still following the mouse)
 function clayPcBrushR(){
   const P = CLAY.pcPaint; if (P?.p.fstate === 'dry') return 0.006;
-  const B = clayBrushDims(), x = Math.min(1, (performance.now() - (P?.t0 ?? 0))/800);
+  const B = clayBrushDims();
+  if (P?.ending) { const x = Math.min(1, (performance.now() - P.ending)/CLAY_PC_TAPER), e = x*x*(3 - 2*x); return P.Rend + (B.rmin - P.Rend)*e; }
+  const x = Math.min(1, (performance.now() - (P?.t0 ?? 0))/800);
   return B.rmin + (B.R - B.rmin)*x*(2 - x);
 }
 function clayPcPaintStep(){
@@ -6048,6 +6065,7 @@ function clayPcPaintStep(){
   const pts = P.pts; P.pts = [];
   if (!pts.length) {   // (the mouse is still: the dot grows where it is)
     if (P.last && R > P.lastR + 0.01) { clayPaintSeg(p, P.last, P.last, R, R, mode, col, P.imp); P.lastR = R; }
+    if (P.ending) { P.lastR = Math.min(P.lastR, R); if (performance.now() - P.ending >= CLAY_PC_TAPER) CLAY.pcPaint = null; }   // (let go without moving: nothing more to paint)
     return;
   }
   const R0 = P.lastR || R;
@@ -6057,6 +6075,7 @@ function clayPcPaintStep(){
     if (P.last) clayPaintSeg(p, P.last, g, P.lastR || r, r, mode, col, P.imp); else clayPaintSeg(p, g, g, r, r, mode, col, P.imp);
     P.last = g; P.lastR = r;
   });
+  if (P.ending && performance.now() - P.ending >= CLAY_PC_TAPER) CLAY.pcPaint = null;   // (thinned to a point: the brush leaves the clay)
 }
 
 /* ---------- Reset (PC sidebar, top): back to how the page starts — no clay, the atelier set out afresh, the first view ---------- */
@@ -6245,57 +6264,141 @@ function clayPaint(p, g, R, mode, col){ return clayPaintSeg(p, g, g, R, R, mode,
    strongly this stroke has covered it (CLAY.cov): where stretches overlap, only the part above that is added, so the soft
    edge does not darken at the joins. */
 function clayStrokeStart(p, F){
-  const C = CLAY.cov || (CLAY.cov = { buf:null, list:new Int32Array(4096), n:0, p:null, hs:null, hb:null, hseen:null, hlist:new Int32Array(4096), hn:0 });
-  const N = F.S*F.S; if (!C.buf || C.buf.length < N) { C.buf = new Uint8Array(N); C.n = 0; C.hs = C.hb = C.hseen = null; C.hn = 0; }
+  const C = CLAY.cov || (CLAY.cov = { buf:null, list:new Int32Array(4096), n:0, p:null, hs:null, hb:null, hseen:null, hlist:new Int32Array(4096), hn:0, qfull:null, qlist:new Int32Array(1024), qn:0 });
+  const N = F.S*F.S; if (!C.buf || C.buf.length < N) { C.buf = new Uint8Array(N); C.n = 0; C.hs = C.hb = C.hseen = null; C.hn = 0; C.qfull = null; C.qn = 0; }
   for (let k = 0; k < C.n; k++) C.buf[C.list[k]] = 0;
   if (C.hs) for (let k = 0; k < C.hn; k++) { const i = C.hlist[k]; C.hs[i] = 0; C.hseen[i] = 0; }
-  C.n = 0; C.hn = 0; C.p = p;
+  if (C.qfull) for (let k = 0; k < C.qn; k++) C.qfull[C.qlist[k]] = 0;
+  C.n = 0; C.hn = 0; C.qn = 0; C.p = p;
   return C;
 }
-function clayPaintSeg(p, a, b, Ra, Rb, mode, col, imp = null){
-  const F = p.fin; if (!F) return 0;
+function clayPaintSeg(p, a, b, Ra, Rb, mode, col, imp = null){ return clayPaintTris(p, [[a, b, b, Ra, Rb, Rb]], mode, col, imp); }
+/* the closest point of triangle (a, b, c) to (x, y, z), and the radius there (ra, rb, rc at the corners, in between
+   linearly). A triangle without area (a stretch: b = c, or a point) is taken as its edges. Made ready once (clayTriPrep)
+   and then asked for many texels; out: [distance, radius] */
+function clayTriPrep(t){
+  const [A, B, C, ra, rb, rc] = t;
+  const abx = B.x - A.x, aby = B.y - A.y, abz = B.z - A.z, acx = C.x - A.x, acy = C.y - A.y, acz = C.z - A.z;
+  const nx = aby*acz - abz*acy, ny = abz*acx - abx*acz, nz = abx*acy - aby*acx, nn = nx*nx + ny*ny + nz*nz;
+  const ll = Math.max(abx*abx + aby*aby + abz*abz, acx*acx + acy*acy + acz*acz);
+  const q = { ax:A.x, ay:A.y, az:A.z, abx, aby, abz, acx, acy, acz, ra, rb, rc, deg:nn <= 1e-6*ll*ll || ll < 1e-12, segs:null, rmax:Math.max(ra, rb, rc), rmin:Math.min(ra, rb, rc), md:0 };
+  if (q.deg) {   // (its edges, as stretches: start, direction, its length squared, radii; a repeated corner only once)
+    const L = [], add = (P, Q, rp, rq) => { const ux = Q.x - P.x, uy = Q.y - P.y, uz = Q.z - P.z; L.push(P.x, P.y, P.z, ux, uy, uz, ux*ux + uy*uy + uz*uz, rp, rq); };
+    const same = (P, Q) => P.x === Q.x && P.y === Q.y && P.z === Q.z;
+    add(A, B, ra, rb); if (!same(B, C)) { add(B, C, rb, rc); if (!same(C, A)) add(C, A, rc, ra); }
+    q.segs = L;
+  }
+  return q;
+}
+function clayTriNear(q, x, y, z, out){
+  if (q.deg) {
+    const L = q.segs; let bd = Infinity, br = q.ra;
+    for (let i = 0; i < L.length; i += 9) {
+      const wx = x - L[i], wy = y - L[i + 1], wz = z - L[i + 2], ux = L[i + 3], uy = L[i + 4], uz = L[i + 5], uu = L[i + 6];
+      const T = uu > 1e-12 ? Math.min(1, Math.max(0, (wx*ux + wy*uy + wz*uz)/uu)) : 0, ex = wx - ux*T, ey = wy - uy*T, ez = wz - uz*T, d = ex*ex + ey*ey + ez*ez;
+      if (d < bd) { bd = d; br = L[i + 7] + (L[i + 8] - L[i + 7])*T; }
+    }
+    out[0] = Math.sqrt(bd); out[1] = br; return out;
+  }
+  // (Ericson, Real-Time Collision Detection 5.1.5)
+  const abx = q.abx, aby = q.aby, abz = q.abz, acx = q.acx, acy = q.acy, acz = q.acz;
+  const apx = x - q.ax, apy = y - q.ay, apz = z - q.az, d1 = abx*apx + aby*apy + abz*apz, d2 = acx*apx + acy*apy + acz*apz;
+  let v = 0, w = 0;   // (weights of B and C; A has the rest)
+  if (d1 <= 0 && d2 <= 0) {} else {
+    const d3 = d1 - (abx*abx + aby*aby + abz*abz), d4 = d2 - (abx*acx + aby*acy + abz*acz);   // (the same dot products from B)
+    if (d3 >= 0 && d4 <= d3) { v = 1; } else {
+      const vc = d1*d4 - d3*d2;
+      if (vc <= 0 && d1 >= 0 && d3 <= 0) { v = d1/(d1 - d3); } else {
+        const d5 = d1 - (abx*acx + aby*acy + abz*acz), d6 = d2 - (acx*acx + acy*acy + acz*acz);   // (from C)
+        if (d6 >= 0 && d5 <= d6) { w = 1; } else {
+          const vb = d5*d2 - d1*d6;
+          if (vb <= 0 && d2 >= 0 && d6 <= 0) { w = d2/(d2 - d6); } else {
+            const va = d3*d6 - d5*d4;
+            if (va <= 0 && d4 - d3 >= 0 && d5 - d6 >= 0) { w = (d4 - d3)/((d4 - d3) + (d5 - d6)); v = 1 - w; }
+            else { const dn = 1/(va + vb + vc); v = vb*dn; w = vc*dn; }
+          }
+        }
+      }
+    }
+  }
+  const ex = apx - abx*v - acx*w, ey = apy - aby*v - acy*w, ez = apz - abz*v - acz*w;
+  out[0] = Math.sqrt(ex*ex + ey*ey + ez*ez); out[1] = q.ra*(1 - v - w) + q.rb*v + q.rc*w; return out;
+}
+/* paint what lies within the given radius of any of the triangles (each [a, b, c, ra, rb, rc], grid cells): a brush's
+   footprint swept from one frame to the next. Neighbouring triangles share their edges, so the union is one smooth
+   shape (and for impasto one smooth mound), not a row of round dabs. */
+function clayPaintTris(p, tris, mode, col, imp = null){
+  const F = p.fin; if (!F || !tris.length) return 0;
   const H = imp ? clayHeightOf(p) : null;   // (impasto: the paint's thickness too, into the height map)
   const { S, C, G, b:bd, pos } = F, c = col.c, gold = !!col.gold;
   const CV = CLAY.cov?.p === p ? CLAY.cov : clayStrokeStart(p, F), cov = CV.buf;
   if (mode === 'glaze' && F.dipStamp) { F.dipStamp = null; p.dipKey = null; }   // (glaze brushed on: the tub must not skip squares it glazed before)
-  const ux = b.x - a.x, uy = b.y - a.y, uz = b.z - a.z, uu = ux*ux + uy*uy + uz*uz, Rm = Math.max(Ra, Rb), Rlo = Math.min(Ra, Rb);
-  const lo = q => Math.floor((Math.min(a[q], b[q]) - Rm - 3)/4), hi = q => Math.floor((Math.max(a[q], b[q]) + Rm + 3)/4);
-  const b0 = lo('x'), b1 = hi('x'), c0 = lo('y'), c1 = hi('y'), d0 = lo('z'), d1 = hi('z');
-  let n = 0, rx0 = S, ry0 = S, rx1 = 0, ry1 = 0, T = 0, hx0 = S, hy0 = S, hx1 = 0, hy1 = 0;
-  const seed = imp?.seed ?? 0, ul = Math.sqrt(uu), tab = imp ? (imp.tab || (imp.tab = clayBristles(seed))) : null;
-  // distance from (x, y, z) to the stretch; T: where along it (0..1)
-  const dist = (x, y, z) => { const wx = x - a.x, wy = y - a.y, wz = z - a.z; T = uu > 1e-9 ? Math.min(1, Math.max(0, (wx*ux + wy*uy + wz*uz)/uu)) : 0; const ex = wx - ux*T, ey = wy - uy*T, ez = wz - uz*T; return Math.sqrt(ex*ex + ey*ey + ez*ez); };
-  const w = C - 2*bd, rim = 1.5/w;
-  for (let bx = b0; bx <= b1; bx++) for (let by = c0; by <= c1; by++) for (let bz = d0; bz <= d1; bz++) {
-    const L = F.hash.get(clayHashK(bx, by, bz)); if (!L) continue;
+  // each triangle's box (grown by its largest radius)
+  const Q = tris.map(clayTriPrep);
+  const bx = tris.map(t => { const r = Math.max(t[3], t[4], t[5]); return [Math.min(t[0].x, t[1].x, t[2].x) - r, Math.min(t[0].y, t[1].y, t[2].y) - r, Math.min(t[0].z, t[1].z, t[2].z) - r, Math.max(t[0].x, t[1].x, t[2].x) + r, Math.max(t[0].y, t[1].y, t[2].y) + r, Math.max(t[0].z, t[1].z, t[2].z) + r]; });
+  const lo = k => Math.floor((Math.min(...bx.map(b => b[k])) - 3)/4), hi = k => Math.floor((Math.max(...bx.map(b => b[k + 3])) + 3)/4);
+  const b0 = lo(0), b1 = hi(0), c0 = lo(1), c1 = hi(1), d0 = lo(2), d1 = hi(2);
+  let n = 0, rx0 = S, ry0 = S, rx1 = 0, ry1 = 0, hx0 = S, hy0 = S, hx1 = 0, hy1 = 0;
+  const w = C - 2*bd, rim = 1.5/w, out = [0, 0], near = [], nearB = [];
+  for (let qx = b0; qx <= b1; qx++) for (let qy = c0; qy <= c1; qy++) for (let qz = d0; qz <= d1; qz++) {
+    const L = F.hash.get(clayHashK(qx, qy, qz)); if (!L) continue;
     for (const q of L) {
+      if (CV.qfull && CV.qfull[q]) continue;   // (every texel of it already full from this stroke)
       const o = q*12, mx = (pos[o] + pos[o + 6])/2, my = (pos[o + 1] + pos[o + 7])/2, mz = (pos[o + 2] + pos[o + 8])/2;
       const hq = Math.sqrt(Math.max((pos[o] - mx)**2 + (pos[o + 1] - my)**2 + (pos[o + 2] - mz)**2, (pos[o + 3] - mx)**2 + (pos[o + 4] - my)**2 + (pos[o + 5] - mz)**2));
-      const dc = dist(mx, my, mz); if (dc > Ra + (Rb - Ra)*T + hq) continue;
-      const solid = !H && dc + hq < Rlo*0.7;   // (the whole quad in the stroke's solid middle; impasto works out every texel's height)
-      let qnx = 0, qny = 0, qnz = 0;
-      if (H && ul > 0.05) {   // (the quad's facing, to tell the stroke's left from its right)
-        const e1x = pos[o + 3] - pos[o], e1y = pos[o + 4] - pos[o + 1], e1z = pos[o + 5] - pos[o + 2], e2x = pos[o + 9] - pos[o], e2y = pos[o + 10] - pos[o + 1], e2z = pos[o + 11] - pos[o + 2];
-        qnx = e1y*e2z - e1z*e2y; qny = e1z*e2x - e1x*e2z; qnz = e1x*e2y - e1y*e2x;
+      // the triangles that reach this quad; the quad wholly in one's solid middle: no need to look texel by texel
+      near.length = 0; let solid = false;
+      for (let k = 0; k < tris.length; k++) {
+        const B = bx[k]; if (mx < B[0] - hq || my < B[1] - hq || mz < B[2] - hq || mx > B[3] + hq || my > B[4] + hq || mz > B[5] + hq) continue;
+        clayTriNear(Q[k], mx, my, mz, out);
+        if (out[0] > out[1] + hq + 0.5) continue;
+        Q[k].md = out[0] - out[1]; near.push(Q[k]);
+        if (!H && out[0] + hq < Q[k].rmin*0.7) { solid = true; break; }
       }
+      if (!near.length) continue;
       const X0 = (q % G)*C, Y0 = ((q/G) | 0)*C;
       let hit = 0;
-      for (let py = 0; py < C; py++) {
-        const tt = Math.min(1, Math.max(0, (py + 0.5 - bd)/w));
-        for (let px = 0; px < C; px++) {
-          let k = 1, d = 0, R = Rlo, Px = 0, Py = 0, Pz = 0;
-          if (!solid) {
-            const ss = Math.min(1, Math.max(0, (px + 0.5 - bd)/w));
-            // where this texel is drawn: each quad is two flat triangles split from corner 0 to corner 2 (as rendered)
-            if (ss >= tt) { Px = pos[o] + (pos[o + 3] - pos[o])*ss + (pos[o + 6] - pos[o + 3])*tt; Py = pos[o + 1] + (pos[o + 4] - pos[o + 1])*ss + (pos[o + 7] - pos[o + 4])*tt; Pz = pos[o + 2] + (pos[o + 5] - pos[o + 2])*ss + (pos[o + 8] - pos[o + 5])*tt; }
-            else { Px = pos[o] + (pos[o + 9] - pos[o])*tt + (pos[o + 6] - pos[o + 9])*ss; Py = pos[o + 1] + (pos[o + 10] - pos[o + 1])*tt + (pos[o + 7] - pos[o + 10])*ss; Pz = pos[o + 2] + (pos[o + 11] - pos[o + 2])*tt + (pos[o + 8] - pos[o + 11])*ss; }
-            d = dist(Px, Py, Pz); R = Ra + (Rb - Ra)*T;
-            if (d >= R) continue;
-            k = Math.min(1, (R - d)/Math.min(R*0.6, Math.max(R*0.3, rim)));   // (a soft rim: about 1.5 texels at least, so a fine line is smooth too)
+      // where a texel is drawn: each quad is two flat triangles split from corner 0 to corner 2 (as rendered)
+      let Px = 0, Py = 0, Pz = 0;
+      const at = (px, py) => {
+        const ss = Math.min(1, Math.max(0, (px + 0.5 - bd)/w)), tt = Math.min(1, Math.max(0, (py + 0.5 - bd)/w));
+        if (ss >= tt) { Px = pos[o] + (pos[o + 3] - pos[o])*ss + (pos[o + 6] - pos[o + 3])*tt; Py = pos[o + 1] + (pos[o + 4] - pos[o + 1])*ss + (pos[o + 7] - pos[o + 4])*tt; Pz = pos[o + 2] + (pos[o + 5] - pos[o + 2])*ss + (pos[o + 8] - pos[o + 5])*tt; }
+        else { Px = pos[o] + (pos[o + 9] - pos[o])*tt + (pos[o + 6] - pos[o + 9])*ss; Py = pos[o + 1] + (pos[o + 10] - pos[o + 1])*tt + (pos[o + 7] - pos[o + 10])*ss; Pz = pos[o + 2] + (pos[o + 11] - pos[o + 2])*tt + (pos[o + 8] - pos[o + 11])*ss; }
+      };
+      // in blocks of 4 x 4 texels: only the triangles that reach a block are asked for its texels (most of a quad's
+      // texels lie well inside or well outside the mark)
+      const rb = 4*hq*2/w + 0.25;
+      for (let by = 0; by < C; by += 4) for (let bx = 0; bx < C; bx += 4) {
+        let nb = near, bSolid = solid;
+        if (!solid) {
+          at(Math.min(C, bx + 4)/2 + bx/2 - 0.5, Math.min(C, by + 4)/2 + by/2 - 0.5);
+          nearB.length = 0;
+          for (const t of near) {
+            clayTriNear(t, Px, Py, Pz, out); if (out[0] > out[1] + rb) continue;
+            if (out[0] + rb <= 0.05*out[1] && out[1] - rb > 0) { bSolid = true; break; }   // (the whole block on the line itself: full colour, full height)
+            nearB.push(t);
+          }
+          if (!bSolid && !nearB.length) continue;
+          nb = nearB;
+        }
+      for (let py = by; py < Math.min(C, by + 4); py++) {
+        for (let px = bx; px < Math.min(C, bx + 4); px++) {
+          let k = 1, prof = 1;
+          { const ti = (Y0 + py)*S + X0 + px; if (cov[ti] === 255 && (!H || (CV.hs && CV.hs[ti] === 255))) continue; }   // (already full from this stroke: nothing can change)
+          if (!bSolid) {
+            at(px, py);
+            k = 0; prof = 0;
+            for (const t of nb) {
+              clayTriNear(t, Px, Py, Pz, out); const d = out[0], R = out[1];
+              if (d >= R) continue;
+              k = Math.max(k, Math.min(1, (R - d)/Math.min(R*0.6, Math.max(R*0.3, rim))));   // (a soft rim: about 1.5 texels at least, so a fine line is smooth too)
+              if (H) { const x = d/R, q1 = 1 - x*x; prof = Math.max(prof, q1*Math.sqrt(q1)); if (prof > 0.995 && k >= 1) break; }
+              else if (k >= 1) break;   // (fully covered: no triangle can add more)
+            }
+            if (k <= 0) continue;
           }
           const ti = (Y0 + py)*S + X0 + px, kp = cov[ti];
           if (H) {   // the paint's thickness: one smooth mound along the stroke, highest along its middle, easing to nothing at its edges
-            const x = Math.min(1, d/R), q1 = 1 - x*x, prof = q1*Math.sqrt(q1);
             /* this stroke lies over what was there: within its footprint the paint below gives way as far as this
                stroke covers it (fully in its middle, fading at its edge) and this stroke's own mound goes on top;
                the stroke's own stretches simply merge (their highest) */
@@ -6311,7 +6414,13 @@ function clayPaintSeg(p, a, b, Ra, Rb, mode, col, imp = null){
           cov[ti] = k8; clayTexel(F, ti*4, ke, mode, c, gold); n++; hit++;
         }
       }
+      }
       if (hit) { rx0 = Math.min(rx0, X0); ry0 = Math.min(ry0, Y0); rx1 = Math.max(rx1, X0 + C); ry1 = Math.max(ry1, Y0 + C); }
+      if (hit || solid) {   // (all full now? then later stretches of this stroke can pass it by)
+        let full = true;
+        for (let py = 0; py < C && full; py++) for (let px = 0; px < C; px++) { const ti = (Y0 + py)*S + X0 + px; if (cov[ti] !== 255 || (H && !(CV.hs && CV.hs[ti] === 255))) { full = false; break; } }
+        if (full) { if (!CV.qfull || CV.qfull.length < G*G) CV.qfull = new Uint8Array(G*G); if (CV.qn >= CV.qlist.length) { const nl = new Int32Array(CV.qlist.length*2); nl.set(CV.qlist); CV.qlist = nl; } CV.qfull[q] = 1; CV.qlist[CV.qn++] = q; }
+      }
     }
   }
   if (n) clayDirty(F, [rx0, ry0, rx1, ry1], mode !== 'glaze');
@@ -6682,6 +6791,148 @@ function clayBrushSteady(o, raw, dt){
   return f.x.clone();
 }
 
+/* ---------- the paintbrush's footprint ----------
+   Not a round dab at its tip: the bristles are followed from the tip back towards the ferrule, and wherever they are
+   pressed into the clay they leave their mark, as wide as the bundle is there and spreading the deeper it is pressed.
+   Held upright: a round dot that grows as it is pressed in. Leaned over: a teardrop, a point at the tip widening towards
+   the belly, longer the flatter it lies. The impasto brush is flat: its mark is broad across its flat side and thin
+   edge-on. Each sample along the bristles is a point on the surface (grid cells) with a radius (and, for the flat
+   brush, a half-length across); none where that part of the bristles is off the clay. */
+const CLAY_HAIR = [[0.82, 0], [0.96, 0.1], [1, 0.25], [0.88, 0.48], [0.58, 0.7], [0.24, 0.88], [0.06, 0.97], [0, 1]];   // (the bristles' profile: radius / Rb, height from the ferrule / Lb)
+function clayHairR(B, s){   // the bundle's radius at s (m) back from the tip
+  const y = 1 - s/B.Lb; if (y <= 0) return CLAY_HAIR[0][0]*B.Rb;
+  for (let i = 1; i < CLAY_HAIR.length; i++) if (y <= CLAY_HAIR[i][1]) { const [r0, y0] = CLAY_HAIR[i - 1], [r1, y1] = CLAY_HAIR[i]; return (r0 + (r1 - r0)*(y - y0)/(y1 - y0))*B.Rb; }
+  return 0;
+}
+/* the half-width of the mark at s back from the tip (m, the brush at its own size), that part pressed del into the clay.
+   The mark follows the bundle: a point at the tip, widening towards the belly, so a brush leaned over leaves a teardrop
+   pointed at its tip. Pressing harder (m: how much the bristles splay, from how deep the brush is pressed) spreads them
+   all; held upright this gives the same round dot growing with the depth as before. Where that part of the bristles
+   only just touches, the mark eases in from nothing. */
+function clayHairSplay(B, P){ const x = Math.min(1, Math.max(0, P)/B.full), F = B.rmin + (B.R - B.rmin)*x*(2 - x); return Math.min(6, Math.max(1, F/Math.max(B.rmin, clayHairR(B, Math.max(0, P))*B.R/B.Rb))); }
+function clayHairW(B, s, del, m){
+  if (!(del > 0)) return B.rmin;
+  const w = clayHairR(B, s)*B.R/B.Rb;
+  return Math.max(B.rmin, Math.min(B.R*1.1, w*m)*Math.min(1, Math.sqrt(del/0.00025)));
+}
+function clayBrushPrint(o, p, shift){
+  if (!o.brushParts || !p.snap) return null;
+  o.mesh.updateMatrixWorld();
+  const B = clayBrushDims(), sc0 = o.brushS ?? o.s ?? 1, y1 = CLAY_BRUSH_F[1]*sc0, mw = o.mesh.matrixWorld;
+  const tipW = new V(0, y1 + B.Lb*sc0, 0).applyMatrix4(mw).add(shift), rootW = new V(0, y1, 0).applyMatrix4(mw).add(shift);
+  const Lw = tipW.distanceTo(rootW); if (!(Lw > 1e-5)) return null;
+  const sc = Lw/B.Lb, u = rootW.clone().sub(tipW).divideScalar(Lw), flat = o.kind === 'cimpasto';
+  const Xw = flat ? new V().setFromMatrixColumn(mw, 0).normalize() : null;
+  // samples along the bristles: close enough that the mark is one smooth shape
+  const step = Math.max(B.Lb/32, 0.00025), N = Math.round(B.Lb/step) + 1;
+  const sn = p.snap, e = 0.75, f = (x, y, z) => claySnapPhi(sn, x, y, z), h = CLAY.h, P = new V();
+  const fp = new Array(N).fill(null), dl = new Array(N).fill(null); let any = false;
+  const sAt = k => Math.min(B.Lb, k*step);   // (along the bristles, the brush at its own size)
+  /* how deep each sample is: the field is a distance only roughly (its slope near the surface is often well under one),
+     so its value is divided by its slope there: the depth as the bristles' geometry has it */
+  for (let k = 0; k < N; k++) {
+    P.copy(tipW).addScaledVector(u, sAt(k)*sc);
+    const dd = clayPhiAt(p, P); if (dd === null) continue;
+    const g = P.clone().applyMatrix4(p.M), gl = Math.hypot(f(g.x + e, g.y, g.z) - f(g.x - e, g.y, g.z), f(g.x, g.y + e, g.z) - f(g.x, g.y - e, g.z), f(g.x, g.y, g.z + e) - f(g.x, g.y, g.z - e))/(2*e);
+    dl[k] = -dd/Math.max(0.35, Math.min(1, gl || 1))/sc;
+  }
+  const m = clayHairSplay(B, Math.max(0, ...dl.filter(x => x !== null)));   // (how much it splays: from the deepest part)
+  for (let k = 0; k < N; k++) {
+    const sL = sAt(k), del = dl[k]; if (del === null) continue;
+    if (!(del > 0 || (k === 0 && del >= -0.0006/sc))) continue;   // (off the clay; the very tip paints from a touch)
+    P.copy(tipW).addScaledVector(u, sL*sc);
+    const g = P.clone().applyMatrix4(p.M), ph = f(g.x, g.y, g.z);
+    const nx = f(g.x + e, g.y, g.z) - f(g.x - e, g.y, g.z), ny = f(g.x, g.y + e, g.z) - f(g.x, g.y - e, g.z), nz = f(g.x, g.y, g.z + e) - f(g.x, g.y, g.z - e), nl = Math.hypot(nx, ny, nz);
+    if (nl > 1e-4) g.set(g.x - nx/nl*ph, g.y - ny/nl*ph, g.z - nz/nl*ph);   // (onto the surface, along the field's slope)
+    const W = clayHairW(B, sL, del, m)*sc/h;
+    const s = { g, R:W };
+    if (flat) {   // (flat: across its broad side; the radius is the bundle's thickness)
+      s.R = W*0.5;   // (a little thicker than the bristles' flat bundle: the paint's edge rounds off rather than standing up)
+      const xg = P.clone().add(Xw).applyMatrix4(p.M).sub(P.clone().applyMatrix4(p.M));
+      if (nl > 1e-4) { const nn = new V(nx/nl, ny/nl, nz/nl); xg.addScaledVector(nn, -xg.dot(nn)); }
+      const xl = xg.length(); s.X = xl > 1e-6 ? xg.divideScalar(xl) : new V(); s.a = W*(1.25 - 0.5);
+    }
+    fp[k] = s; any = true;
+  }
+  // where the bristles leave the clay, between the last sample on it and the next one off it: the mark ends there
+  // (and moves smoothly as the brush tilts, rather than a whole sample's stretch at once)
+  for (let k = 0; k + 1 < N; k++) {
+    const s = fp[k]; if (!s || fp[k + 1] || dl[k + 1] === null) continue;
+    const t = Math.min(1, Math.max(0, dl[k]/Math.max(1e-9, dl[k] - dl[k + 1]))), sT = sAt(k) + (sAt(k + 1) - sAt(k))*t; if (t < 0.02) continue;
+    P.copy(tipW).addScaledVector(u, sT*sc);
+    const g = P.clone().applyMatrix4(p.M), ph = f(g.x, g.y, g.z);
+    const nx = f(g.x + e, g.y, g.z) - f(g.x - e, g.y, g.z), ny = f(g.x, g.y + e, g.z) - f(g.x, g.y - e, g.z), nz = f(g.x, g.y, g.z + e) - f(g.x, g.y, g.z - e), nl = Math.hypot(nx, ny, nz);
+    if (nl > 1e-4) g.set(g.x - nx/nl*ph, g.y - ny/nl*ph, g.z - nz/nl*ph);
+    const W = B.rmin*sc/h; s.tail = flat ? { g, R:W*0.5, X:s.X, a:s.a*0.5 } : { g, R:W };
+  }
+  return any ? fp : null;
+}
+/* the triangles to paint for a footprint (fp) that was at lf last frame: the bristles' line (or the flat brush's strip)
+   now, and what each piece of it swept since last frame; pieces that touch now but did not then are painted where they
+   are. (Neighbours share their edges, so it all joins into one smooth shape.) */
+function clayPrintTris(fp0, lf0){
+  /* fewer pieces: where the bristles' line runs straight and its width changes evenly, the samples in between add
+     nothing (within a fifth of a cell); the same ones are used from last frame, so the sweeps still match up */
+  const keep = fp0.map(Boolean), off = (a, b, c, t) => { const e = (u, v, w) => Math.abs(u + (w - u)*t - v); return Math.max(e(a.g.x, b.g.x, c.g.x), e(a.g.y, b.g.y, c.g.y), e(a.g.z, b.g.z, c.g.z), e(a.R, b.R, c.R), a.X ? e(a.a, b.a, c.a) : 0); };
+  for (let i = 0; i < fp0.length; ) {
+    if (!fp0[i]) { i++; continue; }
+    let j = i + 1;
+    while (j + 1 < fp0.length && fp0[j + 1] && !fp0[j].tail) {
+      let ok = true;
+      for (let m = i + 1; m <= j && ok; m++) {
+        const t = (m - i)/(j + 1 - i), P = lf0?.[i], Pm = lf0?.[m], Pj = lf0?.[j + 1];
+        ok = off(fp0[i], fp0[m], fp0[j + 1], t) < 0.2 && (!P && !Pm && !Pj || (P && Pm && Pj && off(P, Pm, Pj, t) < 0.2));   // (last frame's too, or the same none)
+      }
+      if (!ok) break; j++;
+    }
+    for (let m = i + 1; m < j; m++) keep[m] = false;
+    i = j;
+  }
+  const idx = keep.map((k, i) => k ? i : -1).filter(i => i >= 0), fp = [], lf = lf0 ? [] : null;
+  for (const i of idx) { fp.push(fp0[i]); if (lf) lf.push(lf0[i] || null); }
+  // (pieces that were neighbours before simplifying stay so: a gap of inactive samples splits the line)
+  const gap = idx.map((i, k) => k + 1 < idx.length && !fp0.slice(i + 1, idx[k + 1]).every(Boolean));
+  for (let k = 0; k < fp.length; k++) if (gap[k] && fp[k]) fp[k] = { ...fp[k], brk:true };
+  /* runs of neighbouring samples (with where each was last frame), the point where the bristles leave the clay as
+     one more at a run's end. The area a run sweeps is its shape now plus what its outline swept (its shape last frame
+     was painted then): for the round brush each stretch of the line swept (a quad of four points), for the flat one
+     its strip now, its two sides swept and its two ends swept. */
+  const T = [], seg = (a, b, ra, rb) => T.push([a, b, b, ra, rb, rb]), quad = (a, b, c, d, ra, rb, rc, rd) => { T.push([a, b, c, ra, rb, rc]); T.push([a, c, d, ra, rc, rd]); };
+  const ends = s => s.X ? [s.g.clone().addScaledVector(s.X, -s.a), s.g.clone().addScaledVector(s.X, s.a)] : [s.g, s.g];
+  const runs = []; let run = null;
+  for (let k = 0; k < fp.length; k++) {
+    const a = fp[k]; if (!a) { run = null; continue; }
+    if (!run) runs.push(run = []);
+    run.push({ c:a, p:lf?.[k] || null });
+    if (a.tail) { run.push({ c:a.tail, p:lf?.[k]?.tail || null }); run = null; }
+    else if (a.brk) run = null;
+  }
+  for (const R of runs) {
+    const E = R.map(x => ({ c:x.c, p:x.p, ce:ends(x.c), pe:x.p ? ends(x.p) : null }));
+    if (!E[0].c.X) {   // round
+      if (E.length === 1) { const x = E[0]; if (x.p) seg(x.p.g, x.c.g, x.p.R, x.c.R); else seg(x.c.g, x.c.g, x.c.R, x.c.R); continue; }
+      for (let k = 0; k + 1 < E.length; k++) {
+        const a = E[k], n = E[k + 1];
+        if (a.p && n.p) quad(a.p.g, n.p.g, n.c.g, a.c.g, a.p.R, n.p.R, n.c.R, a.c.R);
+        else { seg(a.c.g, n.c.g, a.c.R, n.c.R); if (a.p) seg(a.p.g, a.c.g, a.p.R, a.c.R); if (n.p) seg(n.p.g, n.c.g, n.p.R, n.c.R); }
+      }
+      continue;
+    }
+    // flat
+    for (let k = 0; k + 1 < E.length; k++) {
+      const a = E[k], n = E[k + 1], [a0, a1] = a.ce, [n0, n1] = n.ce;
+      quad(a0, a1, n1, n0, a.c.R, a.c.R, n.c.R, n.c.R);
+      if (a.p && n.p) { const [b0, b1] = a.pe, [c0, c1] = n.pe; quad(b0, c0, n0, a0, a.p.R, n.p.R, n.c.R, a.c.R); quad(b1, c1, n1, a1, a.p.R, n.p.R, n.c.R, a.c.R); }
+    }
+    for (const x of E.length === 1 ? [E[0]] : [E[0], E[E.length - 1]]) {
+      const [a0, a1] = x.ce;
+      if (x.p) { const [b0, b1] = x.pe; quad(b0, b1, a1, a0, x.p.R, x.p.R, x.c.R, x.c.R); } else seg(a0, a1, x.c.R, x.c.R);
+    }
+    for (const x of E) if (x.p && !E.every(y => y.p)) { const [a0, a1] = x.ce, [b0, b1] = x.pe; seg(b0, a0, x.p.R, x.c.R); seg(b1, a1, x.p.R, x.c.R); }   // (where last frame's run had gaps)
+  }
+  return T;
+}
+
 /* ---------- per frame: brushes, the glaze tub, waiting dryings, sound ---------- */
 function clayToolTip(o, part){
   o.mesh.updateMatrixWorld();
@@ -6710,18 +6961,21 @@ function clayFinishStep(dt, presenting){
       if (!p.fin || (brush ? p.fstate !== 'fired' : p.fstate !== 'dry')) continue;
       clayMat(p);
       const d = clayPhiAt(p, tip); if (d === null) continue;
-      let g, R;
       if (brush) {
-        /* the paintbrush: its tip is a point; pressed in, the bristles spread, so the line is as wide as the tip is deep
-           (from a hair's width at a touch to the size chosen, reached at about half the bristles' length) */
-        if (d > 0.0006) continue;
-        g = tip.clone().applyMatrix4(p.M);
-        const sn = p.snap, e = 0.75, f = (x, y, z) => claySnapPhi(sn, x, y, z), ph = f(g.x, g.y, g.z);
-        const nx = f(g.x + e, g.y, g.z) - f(g.x - e, g.y, g.z), ny = f(g.x, g.y + e, g.z) - f(g.x, g.y - e, g.z), nz = f(g.x, g.y, g.z + e) - f(g.x, g.y, g.z - e), nl = Math.hypot(nx, ny, nz);
-        if (nl > 1e-4) g.set(g.x - nx/nl*ph, g.y - ny/nl*ph, g.z - nz/nl*ph);   // (onto the surface, along the field's slope)
-        const B = clayBrushDims(), sc = o.brushS ?? 1, x = Math.min(1, Math.max(0, -d)/(B.full*sc));
-        R = (B.rmin + (B.R - B.rmin)*x*(2 - x))*sc;   // (a brush made bigger paints as much bigger)
-      } else {
+        // the paintbrush: what of its bristles lies on the clay, and how wide it spreads there (clayBrushPrint)
+        const fp = clayBrushPrint(o, p, tip.clone().sub(raw)); if (!fp) continue;
+        const L = o.pl?.p === p ? o.pl : null;
+        for (let k = 0; k < fp.length; k++) { const a = fp[k], b = L?.fp[k]; if (a && b) a.R = b.R + (a.R - b.R)*0.5; }   // (a little steadier than the hand)
+        if (L && fp.every((a, k) => { const b = L.fp[k]; return !a === !b && (!a || (a.g.distanceToSquared(b.g) < 0.0004 && Math.abs(a.R - b.R) < 0.01)); })) { touched = L; break; }   // (held still: nothing new to paint)
+        if (!L && p.fin) { clayStrokeStart(p, p.fin); o.impSeed = Math.random()*100; }   // (a new stroke: only when the brush comes to the clay)
+        const imp = kind === 'cimpasto' ? { seed:o.impSeed || 0 } : null;
+        const n = clayPaintTris(p, clayPrintTris(fp, L?.fp), 'paint', col, imp);
+        CLAY.paintN = (CLAY.paintN || 0) + n;
+        if (n && Math.random() < 0.15) sfx('soft', tip, 0.08, 1.6);
+        touched = { p, fp }; break;
+      }
+      let g, R;
+      {
         const tipR = o.parts[1].r; if (d > tipR + 0.0015) continue;
         g = tip.clone().applyMatrix4(p.M); R = tipR + 0.002;
       }
@@ -6730,8 +6984,7 @@ function clayFinishStep(dt, presenting){
       if (L) R = L.R + (R - L.R)*0.5;   // (a little steadier than the hand)
       if (L && L.g.distanceToSquared(g) < 0.0004 && Math.abs(R - L.R) < 0.01) { touched = L; break; }   // (held still: nothing new to paint)
       if (!L && p.fin) { clayStrokeStart(p, p.fin); o.impSeed = Math.random()*100; }   // (a new stroke: only when the brush comes to the clay)
-      const imp = kind === 'cimpasto' ? { seed:o.impSeed || 0 } : null;
-      const n = L ? clayPaintSeg(p, L.g, g, L.R, R, brush ? 'paint' : 'glaze', col, imp) : clayPaintSeg(p, g, g, R, R, brush ? 'paint' : 'glaze', col, imp);
+      const n = L ? clayPaintSeg(p, L.g, g, L.R, R, 'glaze', col) : clayPaintSeg(p, g, g, R, R, 'glaze', col);
       CLAY.paintN = (CLAY.paintN || 0) + n;
       if (n && Math.random() < 0.15) sfx('soft', tip, 0.08, 1.6);
       touched = { p, g, R }; break;
@@ -6907,14 +7160,23 @@ function clayPaintUI(){
     const kb = document.createElement('div'); kb.id = 'glazekinds'; kb.setAttribute('role', 'group');
     { const h = document.createElement('div'); h.className = 'gkh'; h.textContent = t('釉薬の種類', 'Glaze type'); kb.setAttribute('aria-label', h.textContent); kb.appendChild(h); }
     CLAY_GK.forEach((g, i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn gk'; b.textContent = JA ? g.jp : g.en; b.onclick = () => { CLAY.gk = i; clayPaintMark(); }; kb.appendChild(b); });
-    host.appendChild(kb); clayPaintMark();
+    host.appendChild(kb);
+    // after firing: which brush the mouse paints with (the same as the sidebar's impasto check)
+    const pk = document.createElement('div'); pk.id = 'brushkinds'; pk.setAttribute('role', 'group');
+    { const h = document.createElement('div'); h.className = 'gkh'; h.textContent = t('筆', 'Brush'); pk.setAttribute('aria-label', h.textContent); pk.appendChild(h); }
+    [[false, t('絵筆', 'Paint'), t('ふつうの絵の具で描く', 'Paint with ordinary paint')], [true, t('盛り絵具', 'Impasto'), t('厚く盛った絵の具で描く', 'Paint with thick, raised paint')]].forEach(([imp, label, tip]) => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'btn bk'; b.textContent = label; b.title = tip; b.dataset.imp = imp ? '1' : '';
+      b.onclick = () => { CLAY.pcImp = imp; const ci = document.getElementById('claypcimp'); if (ci) ci.checked = imp; clayPaintMark(); }; pk.appendChild(b);
+    });
+    host.appendChild(pk); clayPaintMark();
   }
   { const kb = document.getElementById('glazekinds'); if (kb) kb.style.display = mode === 'glaze' ? '' : 'none'; }
+  { const pk = document.getElementById('brushkinds'); if (pk) pk.style.display = mode === 'paint' ? '' : 'none'; }
   if (mode === CLAY.paintMode) return; CLAY.paintMode = mode; document.body.classList.toggle('glazing', mode === 'glaze'); requestAnimationFrame(clayDipPlace);
   box.style.display = mode ? '' : 'none';
   document.getElementById('paintdip').style.display = mode === 'glaze' ? '' : 'none';
 }
-function clayPaintMark(){ document.querySelectorAll('#paintbtns .sw').forEach((b, i) => b.classList.toggle('on', i === CLAY.col)); document.querySelectorAll('#glazekinds .gk').forEach((b, i) => b.classList.toggle('on', i === CLAY.gk)); CLAY.markGk?.(); }
+function clayPaintMark(){ document.querySelectorAll('#paintbtns .sw').forEach((b, i) => b.classList.toggle('on', i === CLAY.col)); document.querySelectorAll('#glazekinds .gk').forEach((b, i) => b.classList.toggle('on', i === CLAY.gk)); document.querySelectorAll('#brushkinds .bk').forEach(b => b.classList.toggle('on', !!b.dataset.imp === !!CLAY.pcImp)); CLAY.markGk?.(); }
 // the top of the sidebar shows only the next step: nothing → New clay, wet clay → Dry, dried → Fire, fired → Export .glb
 function clayStepNow(){
   const P = CLAY.pieces;
@@ -8024,7 +8286,7 @@ setInterval(() => { try { uiLayerOrder(); } catch (e) {} }, 500);
   { const gk = $('#claygks'); if (gk) { const mk = () => gk.querySelectorAll('button').forEach((b, i) => b.classList.toggle('primary', i === CLAY.gk)); CLAY_GK.forEach((g, i) => { const b = document.createElement('button'); b.className = 'btn'; b.textContent = JA ? g.jp : g.en; b.onclick = () => { CLAY.gk = i; clayPaintMark(); }; gk.appendChild(b); }); mk(); CLAY.markGk = mk; } }
   const bs = () => { const e = $('#claybrushv'); if (e) e.textContent = CLAY.brushMM + ' mm'; };
   on('clayimpasto', () => claySpawnObj('cimpasto'), '🖌️');
-  { const ci = $('#claypcimp'); if (ci) ci.onchange = e => { CLAY.pcImp = e.target.checked; }; }
+  { const ci = $('#claypcimp'); if (ci) ci.onchange = e => { CLAY.pcImp = e.target.checked; clayPaintMark(); }; }
   on('claybrushdn', () => { CLAY.brushMM = Math.max(0.5, CLAY.brushMM - 0.5); bs(); }); on('claybrushup', () => { CLAY.brushMM = Math.min(12, CLAY.brushMM + 0.5); bs(); }); bs();
   addEventListener('keydown', e => { if ((e.key === 't' || e.key === 'T') && !e.repeat && !/INPUT|TEXTAREA/.test(document.activeElement?.tagName || '')) CLAY.pcTong = !CLAY.pcTong; });   // (PC: T opens / closes tongs being dragged)
   const rs = $('#clayrpm'); if (rs) rs.oninput = e => claySetRpm(+e.target.value);
