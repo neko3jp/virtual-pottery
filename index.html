@@ -298,6 +298,7 @@ body.clayex #clayquick,body.clayex #clayglbtop,body.clayex #sidetog,body.clayex 
       <label class="tog">体積を保つ<input type="checkbox" id="claykeep" checked></label>
       <label class="tog">VR: ハンドトラッキングの指で粘土をさわる<input type="checkbox" id="clayhand" checked></label>
       <label class="tog">VR: コントローラの先で粘土をさわる<input type="checkbox" id="clayhandc"></label>
+      <label class="tog" title="オフにすると、毎フレーム粘土全体の表面を作り直す以前の方法に戻ります">変形した所だけ作り直す(高速)<input type="checkbox" id="claypart" checked></label>
       <div class="row"><button class="btn" id="clayonwheel">粘土をろくろに載せる</button><button class="btn" id="claymovemode">粘土移動モード(M)</button></div>
       <p class="note">PC: 物や粘土をドラッグ中に F を押すと、ボタンを離しても持ったままになり、W A S D(Space / C)で一緒に移動できます(F かクリックで置く)。持っている間は Alt を押しながらマウスを動かすと自由に回せます(何も持っていないときに粘土や物の上で Alt + ドラッグすると、押した所を中心に視点が回ります(地面や空では回りません)。Shift + Alt + ドラッグか中ボタンのドラッグで視点が平行に動きます。右上の「右・左・正面・上」で軸に沿った向きから見られます)。Q / E で視線の軸のまわりに、Shift + Q / E で手前・奥へ傾けて回します(R は水平に 45°)。粘土移動モード(M)では、粘土をドラッグすると押さずに動かします。「粘土をろくろに載せる」は最後につかんだ粘土をろくろの真ん中に置きます(ろくろがなければ出します)。</p>
       <h3>仕上げ</h3>
@@ -534,7 +535,7 @@ const PAGE_EN = {"反発": "Bounce", "摩擦": "Friction", "まとめて置く":
 Object.assign(PAGE_EN, { "粘土": "Clay", "VRMアバターを着て、ろくろ・麺棒・カッターと指で粘土をこねる場所": "A place to wear VRM avatars and shape clay with a wheel, a rolling pin, a cutter and your fingers",
   "ろくろ・麺棒・カッター・へらと、VRの指や手のひらで粘土を形づくります(WebGPU のときだけ使えます)。": "Shape clay with a potter’s wheel, a rolling pin, a cutter, a stick and your fingers and palms in VR (WebGPU only).",
   "盛り絵具の筆": "Impasto brush", "PCで盛り絵具で描く(厚く盛った絵の具)": "PC: paint impasto (thick paint)", "作品名": "Title", "作者名": "Artist",  "↺ リセット": "↺ Reset", "粘土・置いた物を消して、作業台・ろくろ・道具を最初の位置に並べ直し、視点も最初に戻します": "Removes the clay and placed things, sets the table, wheel and tools out afresh, and returns to the first view",  "選んだ物": "Selected", "物理・設定": "Physics & settings",  "釉薬の種類(乾燥後に塗る釉薬の模様・質感。焼くと現れます)": "Glaze type (the pattern and feel of the glaze, applied after drying; it shows once fired)",  "VRMファイルをドロップしてアバターにできます": "Drop a VRM file to wear it as your avatar", "ファイルはこのブラウザの中だけで開き、どこにも送信しません": "The file opens only inside this browser and is never sent anywhere", "ファイルを開く": "Open a file",  "🏺 ろくろ": "🏺 Wheel", "✋ 移動": "✋ Move", "𝕏 共有": "𝕏 Share", "📷 画像": "📷 Picture", "🎬 動画": "🎬 Video", "×展示": "× Exhibit",  "Xの投稿画面を開きます。書き出した画像や動画は、投稿画面に添付してください": "Opens the post page on X. Attach the picture or video you saved there.", "🔄 回転": "🔄 Spin", "⏸ 停止": "⏸ Stop",  "サイドバーを閉じる": "Close the sidebar",  "📸 いまのポーズをベイクして置物にする": "📸 Bake this pose into an object", "選んでいるアバターを、いまのポーズと表情のまま、glb を読み込んだ物と同じ「置く物」にします(動かせる・大きさを変えられる・粘土の作品にくっつけられる)。": "Turns the chosen avatar, in its pose and expression now, into a thing to place, like a loaded .glb (move it, resize it, attach it to your clay piece).",  "📸 猫をベイクして置物にする": "📸 Bake a cat into an object",  "💎 ガラス片": "💎 Glass cullet", "選んでいる色のガラス片を、乾いた粘土の上に出します。焼くと溶けて流れ、器ならガラスがたまります": "Puts glass cullet in the chosen colour on a dried piece. In the kiln it melts and runs, and pools in a bowl.",  "🧩 置物にする(glbオブジェクト化)": "🧩 Make it a thing to place (as a .glb object)",  "選んだ粘土": "Clay chosen", "粘土を消す": "Remove the clay", "置物にする": "Make it a thing", "選ぶのをやめる": "Unselect", "焼き上がった粘土を、glb を読み込んだ物と同じ「置く物」にします": "Turns the fired clay into a thing to place, like a loaded .glb",  "粘土を出す": "New clay", "粘土の山を置く": "Add a clay stock", "ろくろを置く": "Add a wheel", "作業台を置く": "Add a work table", "麺棒": "Rolling pin", "カッター": "Cutter", "へら(棒)": "Modelling stick", "指棒": "Finger stick", "コテ(なめらか)": "Rib (smoothing)", "トング": "Tongs", "🖼️ 展示": "🖼️ Exhibit", "部屋の反射を画像で書き出す": "Save the room reflection as a picture", "仕上げた粘土に映っている部屋は、three.js の RoomEnvironment(箱の部屋と照明でできた小さな空間)を、ぼかして環境マップにしたものです(matcap ではありません)。上のボタンで、その部屋を正距円筒の PNG(2048×1024)に書き出せます。": "The room the finished clay reflects is three.js’s RoomEnvironment (a small space of boxes and lights), blurred into an environment map (not a matcap). The button above saves that room as an equirectangular PNG (2048×1024).", "つや": "Gloss", "流れ縞": "Streaks", "貫入": "Crackle", "斑点": "Speckle", "マット": "Matt", "結晶": "Crystals", "窯変": "Kiln change", "📷 画像を書き出す": "📷 Save a picture", "🎬 動画を書き出す": "🎬 Save a video", "✖ 展示を終える": "✖ Leave the exhibition", "右": "Right", "左": "Left", "正面": "Front", "上": "Top", "X 軸に沿って右から見る": "Look along X, from the right", "−X 軸に沿って左から見る": "Look along −X, from the left", "Z 軸に沿って正面から見る": "Look along Z, from the front", "Y 軸に沿って上から見る": "Look along Y, from above", "🏺 ろくろに載せる": "🏺 On the wheel", "✋ 粘土移動モード": "✋ Clay-moving mode", "粘土はPCでも操作できますが、PCVR(そこそこの GPU)で遊ぶことを想定しています。": "The clay works on a PC too, but it is made for PC VR (with a reasonably good GPU).", "粘土をろくろに載せる": "Put the clay on the wheel", "粘土移動モード(M)": "Clay-moving mode (M)", "PC: 物や粘土をドラッグ中に F を押すと、ボタンを離しても持ったままになり、W A S D(Space / C)で一緒に移動できます(F かクリックで置く)。持っている間は Alt を押しながらマウスを動かすと自由に回せます(何も持っていないときに粘土や物の上で Alt + ドラッグすると、押した所を中心に視点が回ります(地面や空では回りません)。Shift + Alt + ドラッグか中ボタンのドラッグで視点が平行に動きます。右上の「右・左・正面・上」で軸に沿った向きから見られます)。Q / E で視線の軸のまわりに、Shift + Q / E で手前・奥へ傾けて回します(R は水平に 45°)。粘土移動モード(M)では、粘土をドラッグすると押さずに動かします。「粘土をろくろに載せる」は最後につかんだ粘土をろくろの真ん中に置きます(ろくろがなければ出します)。": "PC: while dragging a thing or clay, press F to keep holding it after you let go of the button; W A S D (Space / C) then carry it along (F or a click puts it down). While holding, move the mouse with Alt held to turn it freely (holding nothing, Alt + drag on clay or a thing turns the view round the point you pressed (not on the ground or the sky); Shift + Alt + drag or a middle-button drag slides the view; Right, Left, Front and Top at the top right look along the axes); Q / E turn it round the line of sight and Shift + Q / E tip it toward or away from you (R turns it 45° level). In clay-moving mode (M), dragging clay moves it instead of pressing it. “Put the clay on the wheel” sets the clay you last took hold of in the middle of the wheel (setting out a wheel if there is none).", "🔥 焼いた粘土を glb で書き出す": "🔥 Export the fired clay as .glb", "選んだ道具を空中に固定 / 解除": "Fix / unfix the selected tool in the air", "仕上げ": "Finishing", "乾かす": "Dry", "焼く": "Fire", "glb で書き出す": "Export .glb", "釉薬の筆": "Glaze brush", "釉薬の桶": "Glaze tub", "絵筆": "Paintbrush", "乾かすと形が固まります。乾いた粘土に釉薬の筆で塗るか、持ったまま釉薬の桶に浸けると釉薬がかかります(焼く前は白っぽく見えます)。釉薬は色のほかに種類(つや・流れ縞・貫入・斑点・マット・結晶・窯変)を選べ、焼くと模様や質感が出ます。焼いた後、読み込んだ glb の物を作品に触れさせて離すと、くっついて一緒の作品になります(持ち直すと外れます。展示と glb 書き出しにも入ります)。PC では glb の物を持ったまま Ctrl + ホイールで大きさを変えられます。「焼く」と釉薬の色が出て、つやのある透明な層がかかります。焼いた後は絵筆で細かく絵の具を塗れ、「金」で金属の光沢になります。色は上のボタンで選び、絵筆の太さは −/+ で変えます。物理演算がオフ(既定)のときは、手を離して宙に止まった道具も、そのまま粘土に当たります(回るろくろの粘土や、手に持った粘土を当てるとき)。": "Drying sets the shape. Brush glaze on dried clay with the glaze brush, or hold it and dip it in the glaze tub (unfired glaze looks pale). Besides its colour, pick a kind of glaze (gloss, streaks, crackle, speckle, matt, crystals, kiln change); its pattern and feel come out in the kiln. After firing, let go of an imported glb thing while it touches a piece to join it on (take it again to take it off; it goes into the exhibition and the glb export too). On a PC, Ctrl + wheel resizes a glb thing you are holding. Firing brings out the glaze colours under a glossy clear layer. After firing, paint fine detail with the paintbrush; Gold paints a metallic shine. Pick the colour with the buttons above and the paintbrush size with −/+. With physics off (the default), a tool you let go of stays in the air and still shapes clay (clay turning on the wheel, or clay you hold against it).", "トング: 先を粘土に当てて閉じると、その粘土をはさんで運べます。開くと離します。手では握りこぶしで持ち、親指を一度上げてから下ろすと閉じ、もう一度上げると開きます。コントローラではグリップで持ち、トリガーを引いている間閉じます。": "Tongs: close them with the tips on clay to pick that clay up and carry it; open them to let go. With hands, hold them in a fist, lift your thumb and lower it to close, lift it again to open. With controllers, hold them with the grip; they stay closed while you pull the trigger.", "ろくろの回転": "Wheel speed", "止める": "Stop", "コントローラで粘土を持っている間は、スティックを前後に倒すと遠ざけ・引き寄せ、左右で回せます。": "While a controller holds clay, push the stick forward or back to send it away or reel it in, and sideways to turn it.",
-  "体積を保つ": "Keep the volume", "VR: ハンドトラッキングの指で粘土をさわる": "VR: tracked hands and fingers shape the clay", "VR: コントローラの先で粘土をさわる": "VR: controller tips shape the clay", "粘土の重力(離すと落ちる)": "Clay gravity (falls when let go)", "粘土を全部消す": "Remove all clay", "粘土 0個": "Clay 0",
+  "体積を保つ": "Keep the volume", "変形した所だけ作り直す(高速)": "Remake only the changed part (faster)", "オフにすると、毎フレーム粘土全体の表面を作り直す以前の方法に戻ります": "Off: the whole surface is made again every frame, as before", "VR: ハンドトラッキングの指で粘土をさわる": "VR: tracked hands and fingers shape the clay", "VR: コントローラの先で粘土をさわる": "VR: controller tips shape the clay", "粘土の重力(離すと落ちる)": "Clay gravity (falls when let go)", "粘土を全部消す": "Remove all clay", "粘土 0個": "Clay 0",
   "VR: 指先・指の腹・手のひら・コントローラで押すと、押しのけた分の粘土がまわりへ逃げて形が変わります(体積はほぼ一定に保たれます)。握りこぶし(コントローラはレーザーを粘土に当ててグリップ)で粘土を持ち上げられ、ほかの粘土に押し当てて離すとくっつきます。カッターで切り離すと、カッターを離したあと別々の塊になります。麺棒を持って押し付けて転がすと平らに伸び、ろくろの上の粘土は回転と一緒に回ります。「粘土の山」をつかむと(台は移動、山からは)新しい粘土をいくらでも取り出せます。「指棒」は指の代わりに持って押し当てる丸い棒です。表面をなめらかにするのは「コテ」だけで、当てて滑らせるとその所の凹凸がならされます。アバターを着ていると、指の当たり判定はアバターの手のメッシュの形から自動で作られます。粘土は目の前に出て、離した場所にとどまります(ろくろの上で離すと一緒に回ります)。道具は粘土に少しずつしか沈み込みません。": "VR: press with fingertips, finger pads, palms or a controller and the clay you push aside flows round it (the volume stays nearly the same). Make a fist (on a controller: point the laser at the clay and grip) to lift clay; press it onto other clay and let go to join them. Cut through with the cutter and, once the cutter is away, the parts become separate lumps. Press and roll the rolling pin to flatten clay; clay on the wheel turns with it. Take hold of the clay stock's pile to pull out new clay as often as you like (take the stand to move it). The finger stick is a rounded rod to hold and press with, in place of fingers. Only the rib smooths: slide it along the clay to even out the surface. While you wear an avatar, the fingers' collision is made automatically from the shape of the avatar's hand mesh. New clay appears in front of you and stays where you let go of it (let go on the wheel and it turns with it). Tools sink into clay only gradually.",
   "PC: 粘土の上をドラッグすると指で押します(ドラッグ中のホイールで押し込む深さ)。Shift を押しながらドラッグすると粘土を動かします。麺棒やカッターは、ふつうの物と同じようにドラッグで動かして粘土に当てます。": "PC: drag on the clay to press it with a finger (the wheel while dragging sets how deep). Shift + drag moves the clay. Drag the rolling pin or the cutter like any other thing and bring it against the clay." });
 document.documentElement.lang = JA ? 'ja' : 'en';
@@ -4018,7 +4019,7 @@ var<workgroup> wb: array<atomic<u32>, 6>;
 
 @compute @workgroup_size(1) fn k_ereset() {
   atomicStore(&ind[0], 0u); atomicStore(&ind[1], 1u); atomicStore(&ind[2], 0u); atomicStore(&ind[3], 0u); atomicStore(&ind[4], 0u);
-  atomicStore(&stats[2], 0u); atomicStore(&stats[11], 0u);
+  atomicStore(&stats[2], 0u); atomicStore(&stats[11], 0u); atomicStore(&stats[64], 0u);
 }
 @compute @workgroup_size(1) fn k_efin() { atomicStore(&ind[0], min(atomicLoad(&stats[11]), prm.cap.y / 6u) * 6u); }
 fn corner(k: u32) -> vec3f { return vec3f(f32(k & 1u), f32((k >> 1u) & 1u), f32(k >> 2u)); }
@@ -4030,8 +4031,7 @@ fn edgeAB(e: u32) -> vec2u {
   }
 }
 // one vertex per cell the surface passes through (surface nets), with the field's gradient as its normal
-fn cellWork(id: vec3u) {
-  let g = vec3i(id) + prm.rmin.xyz; let li = ridx(id);
+fn cellWork(g: vec3i, li: u32) {
   if (any(g + vec3i(1) >= vec3i(prm.dim.xyz))) { cmap[li] = INV; return; }
   var c: array<f32, 8>;
   var m = 0u;
@@ -4063,7 +4063,7 @@ fn cellWork(id: vec3u) {
 @compute @workgroup_size(4, 4, 4) fn k_cells(@builtin(global_invocation_id) id: vec3u, @builtin(local_invocation_index) li: u32) {
   if (li == 0u) { atomicStore(&wb[0], INV); atomicStore(&wb[1], INV); atomicStore(&wb[2], INV); atomicStore(&wb[3], 0u); atomicStore(&wb[4], 0u); atomicStore(&wb[5], 0u); }
   workgroupBarrier();
-  if (all(id < prm.rsz.xyz)) { cellWork(id); }
+  if (all(id < prm.rsz.xyz)) { cellWork(vec3i(id) + prm.rmin.xyz, ridx(id)); }
   workgroupBarrier();
   if (li == 0u) {
     let a = atomicLoad(&wb[0]);
@@ -4099,6 +4099,91 @@ fn ax3(a: u32) -> vec3i { return vec3i(select(0, 1, a == 0u), select(0, 1, a == 
     else { idx[b] = i0; idx[b + 1u] = i2; idx[b + 2u] = i1; idx[b + 3u] = i0; idx[b + 4u] = i3; idx[b + 5u] = i2; }
   }
 }
+
+/* ---------- partial meshing ----------
+   The surface is kept from frame to frame. A box round the work (Hc: m1.xyz .. m2.xyz, inclusive) is where the field
+   may change until the next whole rebuild; only the cells there are made again each frame. The vertex of a cell reads
+   its corners one cell up, and a quad reads the cells one down, so: vertices are remade in Hc grown by one cell, quads
+   in Hc grown by two, and the rest (made once, in a whole rebuild) never refers to anything that is remade.
+   Vertex ids: the kept part first (0 .. stats[65]), the remade part after it; the same for quads (stats[66]).
+   cmap here is the lump's own, over its whole grid, so the kept part's ids stay valid between frames. */
+var<workgroup> wv: atomic<u32>;
+fn inHc(g: vec3i, d: i32) -> bool { return all(g >= vec3i(prm.m1.xyz) - vec3i(d)) && all(g <= vec3i(prm.m2.xyz) + vec3i(d)); }
+fn wbInit(li: u32) { if (li == 0u) { atomicStore(&wb[0], INV); atomicStore(&wb[1], INV); atomicStore(&wb[2], INV); atomicStore(&wb[3], 0u); atomicStore(&wb[4], 0u); atomicStore(&wb[5], 0u); atomicStore(&wv, 0u); } }
+fn wbFlush(li: u32) {
+  if (li == 0u) {
+    let a = atomicLoad(&wb[0]);
+    if (a != INV) {
+      atomicMin(&stats[4], a); atomicMin(&stats[5], atomicLoad(&wb[1])); atomicMin(&stats[6], atomicLoad(&wb[2]));
+      atomicMax(&stats[7], atomicLoad(&wb[3])); atomicMax(&stats[8], atomicLoad(&wb[4])); atomicMax(&stats[9], atomicLoad(&wb[5]));
+    }
+    let v = atomicLoad(&wv); if (v > 0u) { atomicAdd(&stats[64], v); }
+  }
+}
+// the kept part (a whole rebuild, over the region): vertices outside Hc+1, and the volume outside Hc (measured there from now on)
+@compute @workgroup_size(4, 4, 4) fn k_scells(@builtin(global_invocation_id) id: vec3u, @builtin(local_invocation_index) li: u32) {
+  wbInit(li);
+  workgroupBarrier();
+  if (all(id < prm.rsz.xyz)) {
+    let g = vec3i(id) + prm.rmin.xyz;
+    if (!inHc(g, 0)) { let H = clamp(0.5 - phi[gidx(g)], 0.0, 1.0); if (H > 0.0) { atomicAdd(&wv, u32(H * 64.0 + 0.5)); } }
+    if (!inHc(g, 1)) { cellWork(g, gidx(g)); }
+  }
+  workgroupBarrier();
+  wbFlush(li);
+}
+// the remade part: every cell of the region (Hc+1)
+@compute @workgroup_size(4, 4, 4) fn k_hcells(@builtin(global_invocation_id) id: vec3u, @builtin(local_invocation_index) li: u32) {
+  wbInit(li);
+  workgroupBarrier();
+  if (all(id < prm.rsz.xyz)) { cellWork(vec3i(id) + prm.rmin.xyz, gidx(vec3i(id) + prm.rmin.xyz)); }
+  workgroupBarrier();
+  wbFlush(li);
+}
+fn cmG(g: vec3i) -> u32 { if (any(g < vec3i(0)) || any(g >= vec3i(prm.dim.xyz))) { return INV; } return cmap[gidx(g)]; }
+fn quadAt(g: vec3i) {
+  let in0 = phi[gidx(g)] < 0.0;
+  for (var a = 0u; a < 3u; a++) {
+    let ea = ax3(a); let g1 = g + ea;
+    if (any(g1 >= vec3i(prm.dim.xyz))) { continue; }
+    let in1 = phi[gidx(g1)] < 0.0;
+    if (in0 == in1) { continue; }
+    let eu = ax3((a + 1u) % 3u); let ev = ax3((a + 2u) % 3u);
+    let i0 = cmG(g - eu - ev); let i1 = cmG(g - ev); let i2 = cmG(g); let i3 = cmG(g - eu);
+    if (i0 == INV || i1 == INV || i2 == INV || i3 == INV) { continue; }
+    let p0 = P3(i0); let p1 = P3(i1); let p2 = P3(i2); let p3 = P3(i3);
+    let dir = vec3f(ea) * select(-1.0, 1.0, in0);
+    let nq = cross(p1 - p0, p2 - p0) + cross(p2 - p0, p3 - p0);
+    let q = atomicAdd(&stats[11], 1u);
+    if (q >= prm.cap.y / 6u) { atomicOr(&stats[3], 1u); continue; }
+    let b = q * 6u;
+    if (dot(nq, dir) >= 0.0) { idx[b] = i0; idx[b + 1u] = i1; idx[b + 2u] = i2; idx[b + 3u] = i0; idx[b + 4u] = i2; idx[b + 5u] = i3; }
+    else { idx[b] = i0; idx[b + 1u] = i2; idx[b + 2u] = i1; idx[b + 3u] = i0; idx[b + 4u] = i3; idx[b + 5u] = i2; }
+  }
+}
+@compute @workgroup_size(4, 4, 4) fn k_squads(@builtin(global_invocation_id) id: vec3u) {
+  if (any(id >= prm.rsz.xyz)) { return; }
+  let g = vec3i(id) + prm.rmin.xyz;
+  if (!inHc(g, 2)) { quadAt(g); }
+}
+@compute @workgroup_size(4, 4, 4) fn k_hquads(@builtin(global_invocation_id) id: vec3u) {
+  if (any(id >= prm.rsz.xyz)) { return; }
+  quadAt(vec3i(id) + prm.rmin.xyz);
+}
+// where the kept part ends (and its box)
+@compute @workgroup_size(1) fn k_snapv() {
+  atomicStore(&stats[65], atomicLoad(&stats[2]));
+  for (var i = 0u; i < 6u; i++) { atomicStore(&stats[67u + i], atomicLoad(&stats[4u + i])); }
+}
+@compute @workgroup_size(1) fn k_snapq() { atomicStore(&stats[66], atomicLoad(&stats[11])); }
+// a partial frame: start after the kept part
+@compute @workgroup_size(1) fn k_pset() {
+  atomicStore(&ind[0], 0u); atomicStore(&ind[1], 1u); atomicStore(&ind[2], 0u); atomicStore(&ind[3], 0u); atomicStore(&ind[4], 0u);
+  atomicStore(&stats[2], atomicLoad(&stats[65])); atomicStore(&stats[11], atomicLoad(&stats[66]));
+  for (var i = 0u; i < 6u; i++) { atomicStore(&stats[4u + i], atomicLoad(&stats[67u + i])); }
+}
+// a partial frame: the volume measured in Hc, plus what lies outside it (unchanged since the whole rebuild)
+@compute @workgroup_size(1) fn k_padd() { atomicAdd(&stats[0], atomicLoad(&stats[64])); }
 `;
 /* ================================================================
    CLAY (WebGPU only). Design, in short:
@@ -4118,8 +4203,8 @@ fn ax3(a: u32) -> vec3i { return vec3i(select(0, 1, a == 0u), select(0, 1, a == 
      field comes back every few frames for picking, grabbing, growing the grid, joining and splitting.
    ================================================================ */
 const CLAY = {
-  dev:null, err:'', h:0.002, B:4, MAXT:48, NSLOT:36, broken:false,
-  pieces:[], nextId:1, errN:0, grav:false, prox:new Map(), zone:[10, 10], nearR:10, keep:true, handsHand:true, handsCtrl:false, ang:0, spin:0, rpm:0, RPM_MAX:60,
+  dev:null, err:'', h:0.002, B:4, MAXT:48, NSLOT:40, broken:false,
+  pieces:[], nextId:1, errN:0, grav:false, prox:new Map(), zone:[10, 10], nearR:10, keep:true, partial:true, partEvery:30, partHist:8, partAhead:16, partMargin:8, partMax:0.7, handsHand:true, handsCtrl:false, ang:0, spin:0, rpm:0, RPM_MAX:60,
   work:null, workCells:0, aux:null, auxWords:0, dummy:null, gen:0, pipes:{}, prev:new Map(), frame:0,
   pc:null, pcMove:null, trash:[], Rk:2.0, Rmax:24, bladeR:0.9, warm:false, dbg:0, subStep:1.6, ksBig:2, stat:{ cells:0, sub:0, ms:0, act:0 }, colorI:0, readI:0, scope:0,
 };
@@ -4142,7 +4227,7 @@ function clayPrepare(){
       const bglSim = bgl([ub, ro, rw, rw, rw, rw, ro, rw, ub], 'clay-sim'), bglExt = bgl([ub, ro, rw, rw, rw, rw, rw, rw], 'clay-ext');
       const plS = dev.createPipelineLayout({ bindGroupLayouts:[bglSim] }), plE = dev.createPipelineLayout({ bindGroupLayouts:[bglExt] });
       const names = [['k_reset', 'k_creset', 'k_contact', 'k_vel', 'k_div', 'k_press', 'k_proj', 'k_adv', 'k_write', 'k_meas', 'k_corr', 'k_pack', 'k_sphere', 'k_fill', 'k_copy', 'k_merge', 'k_split', 'k_mg_r0', 'k_mg_r', 'k_mg_s', 'k_mg_p', 'k_mg_p0', 'k_reinit', 'k_smooth'].map(k => [k, plS, sim]),
-        ['k_ereset', 'k_efin', 'k_cells', 'k_quads'].map(k => [k, plE, ext])].flat();
+        ['k_ereset', 'k_efin', 'k_cells', 'k_quads', 'k_scells', 'k_hcells', 'k_squads', 'k_hquads', 'k_snapv', 'k_snapq', 'k_pset', 'k_padd'].map(k => [k, plE, ext])].flat();
       const pipes = {};
       await Promise.all(names.map(async ([k, layout, module]) => { pipes[k] = await dev.createComputePipelineAsync({ label:'clay ' + k, layout, compute:{ module, entryPoint:k } }); }));
       Object.assign(CLAY, { bglSim, bglExt, pipes, dev }); clayLimits(dev);
@@ -4195,7 +4280,7 @@ function clayAlloc(dims, org, color){
     prevM:null, M:new THREE.Matrix4(), Mi:new THREE.Matrix4(), att:null, fall:null, held:null, gridGen:1, Vnow:0, quads:0, verts:0 };
   p.phi = clayBuf(cells*4, U.STORAGE | U.COPY_SRC | U.COPY_DST, 'clay-phi');
   p.pres = clayBuf(cells*4, U.STORAGE, 'clay-pres');
-  p.stats = clayBuf(256, U.STORAGE | U.COPY_SRC | U.COPY_DST, 'clay-stats');
+  p.stats = clayBuf(512, U.STORAGE | U.COPY_SRC | U.COPY_DST, 'clay-stats');
   p.prm = clayBuf(CLAY.NSLOT*256, U.UNIFORM | U.COPY_DST, 'clay-prm');
   p.tools = clayBuf(33*CLAY.MAXT*128, U.STORAGE | U.COPY_DST, 'clay-tools');
   p.lv = clayBuf(32*256, U.UNIFORM | U.COPY_DST, 'clay-lv'); p.lvBuf = new ArrayBuffer(32*256); p.lvU = new Uint32Array(p.lvBuf);
@@ -4226,14 +4311,24 @@ function clayGeom(p, k = 1){
   mesh.userData.clay = p;
   p.group.add(mesh);
   Object.assign(p, { mesh, pos, nrm, idx, ind, capV, capI });
-  p.bgGen = -1; p.needExt = true;
+  p.bgGen = -1; p.needExt = true; p.part = null;
 }
 function clayBG(p){
   if (p.bgGen === CLAY.gen) return;
   const dev = CLAY.dev, b = (binding, buffer, size) => ({ binding, resource: size ? { buffer, size } : { buffer } });
   p.bgSim = dev.createBindGroup({ layout:CLAY.bglSim, entries:[b(0, p.prm, 256), b(1, p.tools), b(2, p.phi), b(3, CLAY.work), b(4, p.stats), b(5, CLAY.aux), b(6, CLAY.dummy), b(7, p.pres), b(8, p.lv, 256)] });
   p.bgExt = dev.createBindGroup({ layout:CLAY.bglExt, entries:[b(0, p.prm, 256), b(1, p.phi), b(2, CLAY.aux), b(3, p.pos), b(4, p.nrm), b(5, p.idx), b(6, p.ind), b(7, p.stats)] });
+  // partial meshing: the lump's own cell -> vertex map over its whole grid (kept between frames)
+  if (p.cmap) p.bgExtP = dev.createBindGroup({ layout:CLAY.bglExt, entries:[b(0, p.prm, 256), b(1, p.phi), b(2, p.cmap), b(3, p.pos), b(4, p.nrm), b(5, p.idx), b(6, p.ind), b(7, p.stats)] });
   p.bgGen = CLAY.gen;
+}
+// (made when partial meshing is first used on a lump, and again for a bigger grid)
+function clayCmap(p){
+  if (p.cmap && p.cmapCells === p.cells) return true;
+  if (p.cells > 6e6) return false;
+  const old = p.cmap; if (old) setTimeout(() => { try { old.destroy(); } catch (e) {} }, 500);
+  p.cmap = clayBuf(p.cells*4, GPUBufferUsage.STORAGE, 'clay-cmap'); p.cmapCells = p.cells; p.part = null; p.bgGen = -1; clayBG(p);
+  return true;
 }
 function clayFree(p){
   const i = CLAY.pieces.indexOf(p); if (i >= 0) CLAY.pieces.splice(i, 1);
@@ -4241,7 +4336,7 @@ function clayFree(p){
   inputs.forEach(st => { if (st.grab?.type === 'clay' && st.grab.piece === p) st.grab = null; });
   if (CLAY.pc?.p === p) CLAY.pc = null; if (CLAY.pcMove?.p === p) CLAY.pcMove = null;
   clayRoot.remove(p.group); p.mesh?.geometry.dispose(); p.mat.dispose();
-  const kill = [p.phi, p.pres, p.stats, p.prm, p.tools, p.lv, p.stage];
+  const kill = [p.phi, p.pres, p.stats, p.prm, p.tools, p.lv, p.stage, p.cmap];
   setTimeout(() => kill.forEach(b => { try { b?.destroy(); } catch (e) {} }), 500);   // (after the frames still using them)
   clayUI();
 }
@@ -4259,7 +4354,7 @@ function claySlot(p, k, o){
   U[s + 40] = p.capV; U[s + 41] = p.capI; U[s + 42] = o.words || 0; U[s + 43] = 0; U[s + 44] = CLAY.dbg || 0;
 }
 const clayWG = n => Math.ceil(n/4);
-const CLAY_EXTK = new Set(['k_ereset', 'k_efin', 'k_cells', 'k_quads']);
+const CLAY_EXTK = new Set(['k_ereset', 'k_efin', 'k_cells', 'k_quads', 'k_scells', 'k_hcells', 'k_squads', 'k_hquads', 'k_snapv', 'k_snapq', 'k_pset', 'k_padd']);
 function clayDisp(pass, p, name, slot, size, bg = null, lvSlot = 0){
   const ext = CLAY_EXTK.has(name);
   pass.setPipeline(CLAY.pipes[name]); pass.setBindGroup(0, bg || (ext ? p.bgExt : p.bgSim), ext ? [slot*256] : [slot*256, lvSlot*256]);
@@ -4269,6 +4364,7 @@ function clayDisp(pass, p, name, slot, size, bg = null, lvSlot = 0){
 function clayRun(p, slots, fn){
   const dev = CLAY.dev;
   for (const [k, o] of slots) claySlot(p, k, o);
+  p.part = null;   // (the field changed outside the frame's own work: the next surface is made whole)
   dev.queue.writeBuffer(p.prm, 0, p.prmBuf);
   const enc = dev.createCommandEncoder({ label:'clay op' }), pass = enc.beginComputePass();
   fn(pass); pass.end(); dev.queue.submit([enc.finish()]);
@@ -4466,7 +4562,7 @@ function claySplitCheck(p){
   }
   // the parent keeps label 1
   const bgP = dev.createBindGroup({ layout:CLAY.bglSim, entries:[b(0, p.prm, 256), b(1, p.tools), b(2, p.phi), b(3, CLAY.work), b(4, p.stats), b(5, lb), b(6, CLAY.dummy), b(7, p.pres), b(8, p.lv, 256)] });
-  claySlot(p, 1, { mode:2, te:1 });
+  claySlot(p, 1, { mode:2, te:1 }); p.part = null;
   CLAY.dev.queue.writeBuffer(p.prm, 0, p.prmBuf);
   { const enc = dev.createCommandEncoder(), pass = enc.beginComputePass(); clayDisp(pass, p, 'k_split', 1, p.dims, bgP); pass.end(); dev.queue.submit([enc.finish()]); }
   setTimeout(() => lb.destroy(), 500);
@@ -4910,12 +5006,13 @@ function clayPieceStep(p, W, pass){
     meas = { tc:list.length, tb:0 };
   }
   claySlot(p, 0, { ...er, ...meas });
+  const mode = clayPartPlan(p, plan, er, ecells, slot, meas); if (mode !== 'old') slot += 4;
   clayBG(p);
   const dev = CLAY.dev;
   dev.queue.writeBuffer(p.prm, 0, p.prmBuf, 0, slot*256);
   dev.queue.writeBuffer(p.tools, 0, F.buffer, 0, blk*MT*128);
   if (plan.some(q => q.it)) dev.queue.writeBuffer(p.lv, 0, p.lvBuf);
-  const S_ = (k, sl, size) => clayDisp(pass, p, k, sl, size);
+  const S_ = (k, sl, size, bg) => clayDisp(pass, p, k, sl, size, bg);
   S_('k_reset', 0, 1);
   for (const { rg, it, subs, lvBase, a0 } of plan) {
     for (const { a, b } of subs) {
@@ -4928,10 +5025,27 @@ function clayPieceStep(p, W, pass){
     }
     S_('k_reinit', a0, rg.rsz); S_('k_reinit', a0, rg.rsz);   // (only where the field was moved)
   }
-  if ((plan.length || p.corr > 0) && (CLAY.frame + p.id) % 4 === 0) S_('k_reinit', 0, er.rsz);   // (and now and then the whole lump)
-  S_('k_meas', 0, er.rsz);
-  if (CLAY.keep) S_('k_corr', 0, er.rsz);
-  S_('k_ereset', 0, 1); S_('k_cells', 0, er.rsz); S_('k_quads', 0, er.rsz); S_('k_efin', 0, 1);
+  const reinit = (plan.length || p.corr > 0) && (CLAY.frame + p.id) % 4 === 0;
+  if (mode === 'part') {
+    /* partial: the field changes only in Hc until the next whole rebuild, so only Hc is measured, corrected and made
+       again; the rest of the surface (and its volume) is kept from the whole rebuild */
+    const P = p.part;
+    if (reinit) S_('k_reinit', P.sc, P.sz[0]);
+    S_('k_meas', P.sc, P.sz[0]); S_('k_padd', P.sc, 1, p.bgExtP);
+    if (CLAY.keep) S_('k_corr', P.sc, P.sz[0]);
+    S_('k_pset', P.sc, 1, p.bgExtP); S_('k_hcells', P.sc + 1, P.sz[1], p.bgExtP); S_('k_hquads', P.sc + 2, P.sz[2], p.bgExtP); S_('k_efin', P.sc, 1, p.bgExtP);
+    CLAY.partN = (CLAY.partN || 0) + 1;
+  } else {
+    if (reinit) S_('k_reinit', 0, er.rsz);   // (and now and then the whole lump)
+    if (!CLAY.dbgNoMeas) S_('k_meas', 0, er.rsz);
+    if (CLAY.keep && !CLAY.dbgNoMeas) S_('k_corr', 0, er.rsz);
+    if (mode === 'full') {   // a whole rebuild that keeps all but Hc for the frames after it
+      const P = p.part;
+      S_('k_ereset', P.se, 1, p.bgExtP); S_('k_scells', P.se, er.rsz, p.bgExtP); S_('k_snapv', P.se, 1, p.bgExtP); S_('k_hcells', P.sc + 1, P.sz[1], p.bgExtP);
+      S_('k_squads', P.se, er.rsz, p.bgExtP); S_('k_snapq', P.se, 1, p.bgExtP); S_('k_hquads', P.sc + 2, P.sz[2], p.bgExtP); S_('k_efin', P.se, 1, p.bgExtP);
+      CLAY.fullN = (CLAY.fullN || 0) + 1;
+    } else if (!CLAY.dbgNoExt) { S_('k_ereset', 0, 1); S_('k_cells', 0, er.rsz); S_('k_quads', 0, er.rsz); S_('k_efin', 0, 1); }
+  }
   if (plan.length) {
     p.lastAct = CLAY.frame; p.corr = 45; p.dirty = true; if (plan.some(q => q.it)) p.lastSolve = CLAY.frame;
     if (mod) { p.lastMod = CLAY.frame; p.splitWant = true; }
@@ -4976,6 +5090,60 @@ function clayLevels(p, rsz, lb = 0){
     U[s + 16] = l; U[s + 17] = par; U[s + 18] = 1 << l; U[s + 19] = 0;
   }
   (p.levelsAt || (p.levelsAt = {}))[lb] = dims;
+}
+/* ---------- partial meshing (CLAY.partial: on unless switched off) ----------
+   How this frame's surface is made:
+   'old'  - the whole surface over the whole lump, every frame (as before; also with the setting off);
+   'full' - the same, but laid out so that the frames after it remake only a box round the work (Hc);
+   'part' - only Hc is measured, corrected and made again; the rest of the surface and its volume are kept.
+   Hc is where the work has been over the last frames (on a turning wheel: the ring the tool goes round) with room to
+   move. A whole rebuild comes again when the work leaves Hc, every partEvery frames, and after anything else that
+   changes the field (new grid, joining, splitting, a bigger mesh). */
+function clayPartPlan(p, plan, er, ecells, slot, meas){
+  if (CLAY.partial === false || p.needExt || CLAY.dbgNoExt || CLAY.dbgNoMeas) { p.part = null; return 'old'; }
+  const H = (p.hist || []).filter(h => CLAY.frame - h.f < CLAY.partHist);
+  for (const { rg } of plan) H.push({ f:CLAY.frame, lo:rg.rmin.slice(), hi:rg.rmin.map((x, i) => x + rg.rsz[i] - 1) });
+  p.hist = H;
+  let P = p.part;
+  if (P && (P.gen !== p.gridGen || P.dims.some((d, i) => d !== p.dims[i]) || !p.cmap)) P = p.part = null;
+  const within = (q, d) => q.rg.rmin.every((x, i) => Math.max(0, x - d) >= P.lo[i] && Math.min(p.dims[i] - 1, x + q.rg.rsz[i] - 1 + d) <= P.hi[i]);   // (at the grid's edge: as far as it goes)
+  if (P && CLAY.frame - P.f < CLAY.partEvery && plan.every(q => within(q, 4))) { clayPartSlots(p, P, slot, er, meas); return 'part'; }
+  if (!H.length && !P) return 'old';
+  if (!clayCmap(p)) { p.part = null; return 'old'; }
+  // room to move: more when the work keeps leaving the box soon after a rebuild, less when a box lasts
+  const age = P ? CLAY.frame - P.f : 99;
+  p.partM = clamp(age < 6 ? (p.partM || CLAY.partMargin)*1.5 : age >= CLAY.partEvery ? (p.partM || CLAY.partMargin)*0.8 : (p.partM || CLAY.partMargin), CLAY.partMargin, 28);
+  const nd = p.dims, M = Math.round(p.partM);
+  let lo, hi;
+  if (H.length) {
+    /* the last few frames' work, and where it is heading: the work now moved on along its recent motion (a tool moved
+       steadily, or held against the turning wheel: a stretch of the ring ahead, its chord) */
+    const now = H.filter(h => h.f === CLAY.frame), B6 = H.filter(h => CLAY.frame - h.f < 6), B = B6.length ? B6 : H.slice();   // (no work in the last frames, only before: that)
+    const cen = L => [0, 1, 2].map(i => L.reduce((s, h) => s + h.lo[i] + h.hi[i], 0)/(2*L.length));
+    const old = H.filter(h => h.f === Math.min(...B.map(x => x.f)));
+    if (now.length && old.length && old[0].f < CLAY.frame) {
+      const c1 = cen(now), c0 = cen(old), k = CLAY.partAhead/(CLAY.frame - old[0].f), sh = c1.map((x, i) => Math.round((x - c0[i])*k));
+      for (const h of now) B.push({ lo:h.lo.map((x, i) => x + sh[i]), hi:h.hi.map((x, i) => x + sh[i]) });
+    }
+    lo = [0, 1, 2].map(i => Math.max(0, Math.min(...B.map(h => h.lo[i])) - M)); hi = [0, 1, 2].map(i => Math.min(nd[i] - 1, Math.max(...B.map(h => h.hi[i])) + M));
+  }
+  else { lo = P.lo; hi = P.hi; }
+  if (![...lo, ...hi].every(Number.isFinite) || lo.some((x, i) => x > hi[i])) { p.part = null; return 'old'; }   // (never an empty or endless box)
+  const v = (hi[0] - lo[0] + 5)*(hi[1] - lo[1] + 5)*(hi[2] - lo[2] + 5);
+  if (v > CLAY.partMax*ecells) { p.part = null; return 'old'; }   // (most of the lump anyway: nothing to gain)
+  p.part = { lo, hi, f:CLAY.frame, gen:p.gridGen, dims:nd.slice() };
+  clayPartSlots(p, p.part, slot, er, meas);
+  return 'full';
+}
+// four slots: Hc, Hc+1 (vertices remade), Hc+2 (quads remade), and the whole region (for a whole rebuild); all carry Hc
+function clayPartSlots(p, P, slot, er, meas){
+  const nd = p.dims, m = [CLAY.zone[0], CLAY.zone[1], CLAY.nearR, 0, ...P.lo, 0, ...P.hi, 0];
+  P.sz = [0, 1, 2].map(d => {
+    const lo = P.lo.map(x => Math.max(0, x - d)), hi = P.hi.map((x, i) => Math.min(nd[i] - 1, x + d)), rsz = lo.map((x, i) => hi[i] - x + 1);
+    claySlot(p, slot + d, { rmin:lo, rsz, ...meas, m }); return rsz;
+  });
+  P.sc = slot; P.se = slot + 3;
+  claySlot(p, slot + 3, { ...er, ...meas, m });
 }
 // one V-cycle of the pressure solve over the active box (slots a / b: the two colours at the finest level)
 function clayVcycle(pass, p, a, b, rsz, lb = 0){
@@ -5507,6 +5675,8 @@ function clayHands(kind, on){
   const el = $(kind === 'ctrl' ? '#clayhandc' : '#clayhand'); if (el) el.checked = on;
   if (typeof redrawPanel === 'function' && panelTitle) redrawPanel();
 }
+// partial meshing on / off (off: the whole surface every frame, as before)
+function clayPartial(on){ CLAY.partial = on; const el = $('#claypart'); if (el) el.checked = on; for (const p of CLAY.pieces) { p.part = null; p.hist = null; } if (typeof redrawPanel === 'function' && panelTitle) redrawPanel(); }
 function clayGrav(on){ CLAY.grav = on; const el = $('#claygrav'); if (el) el.checked = on; if (on) for (const p of CLAY.pieces) if (!p.held && !p.att) clayDrop(p); if (typeof redrawPanel === 'function' && panelTitle) redrawPanel(); }
 function clayClear(){ for (const p of CLAY.pieces.slice()) clayFree(p); clayUI(); }
 function claySub(){
@@ -7862,6 +8032,7 @@ setInterval(() => { try { uiLayerOrder(); } catch (e) {} }, 500);
   const k = $('#claykeep'); if (k) k.onchange = e => clayKeep(e.target.checked);
   const hh = $('#clayhand'); if (hh) hh.onchange = e => clayHands('hand', e.target.checked);
   const hc = $('#clayhandc'); if (hc) hc.onchange = e => clayHands('ctrl', e.target.checked);
+  const cpt = $('#claypart'); if (cpt) cpt.onchange = e => clayPartial(e.target.checked);
   const gv = $('#claygrav'); if (gv) gv.onchange = e => clayGrav(e.target.checked);
   const h2 = $('#claysec > h2'); if (h2) h2.dataset.ic = '🏺';
   if (!GPU.on) { CLAY.err = t('粘土は WebGPU で描画しているときだけ使えます(デバッグの「WebGPU で描画する」をオンにしてください)。', 'Clay works only while drawing with WebGPU (switch on “Draw with WebGPU” under Debug).'); const b = $('#clayball'); if (b) b.disabled = true; }
@@ -10557,6 +10728,7 @@ PAGE_JP.clay = t('粘土', 'Clay');
     { page:'clay', id:'clay-keep', type:'switch', full:true, label:() => t('体積を保つ', 'Keep the volume'), value:() => CLAY.keep, click:() => clayKeep(!CLAY.keep) },
     { page:'clay', id:'clay-hands', type:'switch', full:true, label:() => t('ハンドトラッキングの指で粘土をさわる', 'Tracked hands and fingers shape the clay'), value:() => CLAY.handsHand, click:() => clayHands('hand', !CLAY.handsHand) },
     { page:'clay', id:'clay-handsc', type:'switch', full:true, label:() => t('コントローラの先で粘土をさわる', 'Controller tips shape the clay'), value:() => CLAY.handsCtrl, click:() => clayHands('ctrl', !CLAY.handsCtrl) },
+    { page:'clay', id:'clay-part', type:'switch', full:true, label:() => t('変形した所だけ作り直す(高速)', 'Remake only the changed part (faster)'), value:() => CLAY.partial, click:() => clayPartial(!CLAY.partial) },
     { page:'clay', id:'clay-grav', type:'switch', full:true, label:() => t('粘土の重力(離すと落ちる)', 'Clay gravity (falls when let go)'), value:() => CLAY.grav, click:() => clayGrav(!CLAY.grav) },
     { page:'clay', id:'clay-stat', full:true, label:() => '📊 ' + claySub(), click:() => {} },
     { page:'clay', id:'clay-del', label:() => CLAY.delArm > performance.now() ? '⚠️ ' + t('もう一度で消す', 'Again to remove') : '🗑️ ' + t('つかんだ粘土を消す', 'Remove the clay held'), click:() => clayDeleteLast() },
