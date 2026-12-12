@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>VRM WebXR WebGPU バーチャル陶芸</title>
+<title>VRM WebXR WebGPU バーチャル陶芸</title><meta name="claude:search" content="A browser page that loads a VRM avatar you drop in and shows it in a 3D scene you can also enter in VR with WebXR. You look around with the mouse or VR controllers, open settings in a sidebar, and use a camera mode. Objects use Rapier physics. This one is themed on pottery. Also known as virtual pottery.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@400;500;700&family=Shippori+Mincho:wght@400;600;800&family=JetBrains+Mono:wght@400;600&display=swap">
@@ -245,10 +245,33 @@ body.clayex #clayquick,body.clayex #clayglbtop,body.clayex #sidetog,body.clayex 
 #glazekinds .gglass{margin-top:8px}
 #paintdip{position:absolute;top:auto;right:calc(max(14px,env(safe-area-inset-right,0px)) + 50px);width:112px;z-index:6;padding:8px 0!important;font-size:13px!important}
 #app:not(.noside) #paintdip{right:424px}
-#glazekinds .gk,#glazekinds .gglass{background:transparent!important;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.6);box-shadow:none!important}
-#glazekinds .gk.on{background:rgba(143,233,198,.22)!important}
+#glazekinds .gk,#glazekinds .bs,#glazekinds .gglass{background:transparent!important;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.6);box-shadow:none!important}
+#glazekinds .gk.on,#glazekinds .bs.on{background:rgba(143,233,198,.22)!important}
 #glazekinds .gkh{font:700 11px var(--f-body);letter-spacing:.08em;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.55);text-align:center}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+#empty{align-content:safe end;overflow:hidden}
+@media (max-width:760px),(max-height:640px){
+  #empty{align-content:safe center;padding:8px 10px 10px;gap:6px}
+  #empty .card{padding:10px 16px 12px!important}
+  #empty h2{font-size:17px;margin:2px 26px 4px}
+  #empty p{margin:0 0 6px;font-size:12px}
+  #empty .glyph{font-size:10.5px}
+  #empty .hint{padding:5px 10px}
+  #empty .hint p{font-size:11px;line-height:1.45}
+}
+details.notefold{margin:0}
+details.notefold>summary{list-style:none;cursor:pointer;color:var(--mute);font-size:12.5px;line-height:1.55;position:relative;padding-left:15px;border-radius:6px}
+details.notefold>summary::-webkit-details-marker{display:none}
+details.notefold>summary::before{content:"";position:absolute;left:3px;top:.55em;border:4px solid transparent;border-left:5px solid currentColor;opacity:.7;transition:transform .15s}
+details.notefold[open]>summary::before{transform:rotate(90deg) translate(2px,1px)}
+details.notefold>summary:hover{color:var(--ink)}
+details.notefold>summary .more{opacity:.6;margin-left:4px;font-size:11.5px}
+details.notefold[open]>summary .more,details.notefold[open]>summary.trunc .tx{display:none}
+details.notefold[open]>summary.trunc{height:1.2em}
+details.notefold>.note{padding-left:15px;margin-top:2px}
+.keys details.notefold>summary{color:inherit}
+.keys details.notefold>.note{display:block}
+.keys li details.notefold span{color:inherit;font-weight:inherit}
 </style>
 
 <div id="app" class="noside">
@@ -264,7 +287,7 @@ body.clayex #clayquick,body.clayex #clayglbtop,body.clayex #sidetog,body.clayex 
       </div>
       <button class="btn primary hudvr" id="vr2" disabled title="VRヘッドセットを確認中…">VR</button>
       <button class="btn hudvr" id="vrend" hidden>VRを終了</button>
-      <div class="seg" id="deskseg" hidden><button id="desk2" aria-pressed="false" title="VRの左目の映像をこの画面にも出します">PCにも映す</button><button id="cammode" aria-pressed="false" title="アバターを追わない、好きな位置に置ける固定カメラで映します。VRではカメラが見え、物のように持って動かせます(上のモニターに、こちら向きでPC画面と同じ映像が出て、離れるほど大きくなります。モニターを持っても運べます)。持っている間は、トリガーでアバターの方を向き、右スティック左右で左右にパンし(遠いほどゆっくり)、右スティック上下で引き寄せ・遠ざけます。左スティックはふだんどおり自分の移動です。PC画面でドラッグすると向き、W A S D で移動(スペースで上、C で下、Shift で速く)、ホイールで視野角が変わります">カメラモード</button></div>
+      <div class="seg" id="deskseg" hidden><button id="desk2" aria-pressed="false" title="VRの左目の映像をこの画面にも出します">PCにも映す</button><button id="cammode" aria-pressed="false" title="アバターを追わない、好きな位置に置ける固定カメラで映します。VRではカメラが見え、物のように持って動かせます(上のモニターに、こちら向きでPC画面と同じ映像が出て、離れるほど大きくなります。モニターを持っても運べます)。持っている間は、トリガーでアバターの方を向き、右スティック左右で左右にパンし(遠いほどゆっくり)、右スティック上下で引き寄せ・遠ざけます。左スティックはふだんどおり自分の移動です。PC画面でドラッグすると向き、W A S D で移動(スペースで上、C で下、Shift で速く)、ホイールで視野角が変わります">カメラモード</button><button id="camfollow" aria-pressed="false" title="カメラモードのカメラを、自分からの位置のまま連れて歩きます。スティックやテレポートで移動しても、部屋の中を歩いても、向きを変えても、カメラは今の位置関係のままついて来ます(頭を動かして見回しても、しゃがんでも、カメラは揺れません)。カメラを持って動かしたり、PC画面で動かしたりすると、その位置が新しい「自分からの位置」になります。オフにすると、その場に止まります">自分について来る</button></div>
     </div>
     <div id="gpubadge" hidden>WebGPU</div>
     <div id="loading" hidden>読み込み中…</div>
@@ -306,7 +329,7 @@ body.clayex #clayquick,body.clayex #clayglbtop,body.clayex #sidetog,body.clayex 
       <label class="tog">VR: コントローラの先で粘土をさわる<input type="checkbox" id="clayhandc"></label>
       <label class="tog" title="オフにすると、毎フレーム粘土全体の表面を作り直す以前の方法に戻ります">変形した所だけ作り直す(高速)<input type="checkbox" id="claypart" checked></label>
       <div class="row"><button class="btn" id="clayonwheel">粘土をろくろに載せる</button><button class="btn" id="claymovemode">粘土移動モード(M)</button></div>
-      <p class="note">PC: 物や粘土をドラッグ中に F を押すと、ボタンを離しても持ったままになり、W A S D(Space / C)で一緒に移動できます(F かクリックで置く)。持っている間は Alt を押しながらマウスを動かすと自由に回せます(何も持っていないときに粘土や物の上で Alt + ドラッグすると、押した所を中心に視点が回ります(地面や空では回りません)。Shift + Alt + ドラッグか中ボタンのドラッグで視点が平行に動きます。右上の「右・左・正面・上」で軸に沿った向きから見られます)。Q / E で視線の軸のまわりに、Shift + Q / E で手前・奥へ傾けて回します(R は水平に 45°)。粘土移動モード(M)では、粘土をドラッグすると押さずに動かします。「粘土をろくろに載せる」は最後につかんだ粘土をろくろの真ん中に置きます(ろくろがなければ出します)。</p>
+      <p class="note">PC: 物や粘土をドラッグ中に F を押すと、ボタンを離しても持ったままになり、W A S D(Space / C)で一緒に移動できます(F かクリックで置く)。持っている間は Alt を押しながらマウスを動かすと自由に回せます(何も持っていないときに粘土や物の上で Alt + ドラッグすると、押した所を中心に視点が回ります(地面や空では回りません)。Shift + Alt + ドラッグか Shift + 中ボタンのドラッグで視点が平行に動きます。何も押さずに中ボタン、または Ctrl + 左ボタンでドラッグすると、その場で視線の向きだけが変わります。右上の「右・左・正面・上」で軸に沿った向きから見られます)。Q / E で視線の軸のまわりに、Shift + Q / E で手前・奥へ傾けて回します(R は水平に 45°)。粘土移動モード(M)では、粘土をドラッグすると押さずに動かします。「粘土をろくろに載せる」は最後につかんだ粘土をろくろの真ん中に置きます(ろくろがなければ出します)。</p>
       <h3>仕上げ</h3>
       <div class="row"><button class="btn" id="claydry">乾かす</button><button class="btn" id="clayfire">焼く</button><button class="btn" id="clayglb">glb で書き出す</button></div>
       <div class="row"><button class="btn" id="claytoobj" title="最後に持った焼き上がりの粘土を、glb を読み込んだ物と同じ「置く物」に変えます(ファイルには書き出しません)">🧩 置物にする(glbオブジェクト化)</button></div>
@@ -319,6 +342,11 @@ body.clayex #clayquick,body.clayex #clayglbtop,body.clayex #sidetog,body.clayex 
       <div class="row"><button class="btn" id="clayglass" title="選んでいる色のガラス片を、乾いた粘土の上に出します。焼くと溶けて流れ、器ならガラスがたまります">💎 ガラス片</button></div>
       <div class="row"><button class="btn" id="claybrushdn">−</button><output class="num" id="claybrushv">2 mm</output><button class="btn" id="claybrushup">+</button></div>
       <label class="tog">PCで盛り絵具で描く(厚く盛った絵の具)<input type="checkbox" id="claypcimp"></label>
+      <div class="subh">筆の形(平筆: 平らな面で広く、縁で細く。丸筆: 先がとがり、寝かせると毛筆の形)</div>
+      <label class="tog">絵筆を平筆にする<input type="checkbox" id="claybf-cbrush"></label>
+      <label class="tog">盛り絵具の筆を平筆にする<input type="checkbox" id="claybf-cimpasto" checked></label>
+      <label class="tog">釉薬の筆を平筆にする<input type="checkbox" id="claybf-cglaze"></label>
+      <p class="note">PC で描くとき、ペンなら筆圧で太さ、傾きで筆の傾き(丸筆は寝かせると毛筆の形)、ねじりで平筆の向きが変わり、筆が画面に表示されます。マウスは押している長さで太くなり、離すと細くなって抜けます。速く動かすと穂が後ろに引かれて、筆らしい線になります。VR 中も「PCにも映す」やカメラモードなら、PC の画面に映っている粘土に描けます(Shift を押しながらだと描きません)。</p>
       <p class="note">乾かすと形が固まります。乾いた粘土に釉薬の筆で塗るか、持ったまま釉薬の桶に浸けると釉薬がかかります(焼く前は白っぽく見えます)。釉薬は色のほかに種類(つや・流れ縞・貫入・斑点・マット・結晶・窯変)を選べ、焼くと模様や質感が出ます。焼いた後、読み込んだ glb の物を作品に触れさせて離すと、くっついて一緒の作品になります(持ち直すと外れます。展示と glb 書き出しにも入ります)。PC では glb の物を持ったまま Ctrl + ホイールで大きさを変えられます。「焼く」と釉薬の色が出て、つやのある透明な層がかかります。焼いた後は絵筆で細かく絵の具を塗れ、「金」で金属の光沢になります。色は上のボタンで選び、絵筆の太さは −/+ で変えます。物理演算がオフ(既定)のときは、手を離して宙に止まった道具も、そのまま粘土に当たります(回るろくろの粘土や、手に持った粘土を当てるとき)。</p>
       <div class="row"><button class="btn" id="clayclear">粘土を全部消す</button></div>
       <p class="status num" id="claystat">粘土 0個</p>
@@ -468,7 +496,7 @@ body.clayex #clayquick,body.clayex #clayglbtop,body.clayex #sidetog,body.clayex 
       </div>
       <ul class="keys">
         <li><span>パネル</span><span>操作パネルは、移動すると一緒についてきます。ハンドトラッキングでは左端の棒をつまむ(握る)たびに開く/閉じるが切り替わり、そのまま運べます。指先で押すとボタンが反応します。コントローラでは左の X ボタンで表示/非表示を切り替えます。レーザーとトリガーで押し、レーザーを当ててグリップで運びます(B/Yで呼び戻し)。</span></li>
-        <li><span>移動</span><span>「歩く」は地面の上を進み、地面には潜れません。歩くときもスロットルで上下でき、上へ押すとジャンプ、下へ引くと、かがむ→しゃがむ→女の子座り→四つん這い→匍匐と低くなります(低いほどゆっくり進み、四つん這いはハイハイ、匍匐は匍匐前進)。「飛ぶ」は地面も壁もすり抜けます。コントローラでは、左スティックを前に倒すと左手のレーザーの向きへ、手前に倒すとその反対へ進み、左右で横へ平行移動します。右スティックの左右で回転します。A でジャンプです(X はパネルの表示/非表示)。歩くときに左のレーザーを上へ向けてスティックを前に倒すと上(立ち上がる→ジャンプ)、手前に倒すと下(かがむ→しゃがむ→女の子座り→四つん這い→匍匐)です。ハンドトラッキングでは、右手前の操縦桿を握って倒すと前後左右に進み、握ったまま親指を一度上げてから下ろすとボタンが押された状態になり(先端が光ります)、そのままねじるか左右に倒すと回転します。親指をもう一度上げると離れます。左手前のスロットルを握って押すと上昇、引くと下降します(飛ぶとき)。歩くときは親指を上げて下ろしてもジャンプします。操縦桿とスロットルはつまんでも動かせます(親指ボタンは握ったときだけ)。どちらも根元を握るかつまむと置き場所を変えられます。</span></li>
+        <li><span>移動</span><span>「歩く」は地面の上を進み、地面には潜れません。歩くときもスロットルで上下でき、上へ押すとジャンプ、下へ引くと、かがむ→しゃがむ→女の子座り→四つん這い→匍匐と低くなります(低いほどゆっくり進み、四つん這いはハイハイ、匍匐は匍匐前進)。「飛ぶ」は地面も壁もすり抜けます。コントローラでは、左スティックを前に倒すと左手のレーザーの向きへ、手前に倒すとその反対へ進み、左右に倒すと回転します(右スティックの左右と同じ)。A でジャンプです(X はパネルの表示/非表示)。歩くときに左のレーザーを上へ向けてスティックを前に倒すと上(立ち上がる→ジャンプ)、手前に倒すと下(かがむ→しゃがむ→女の子座り→四つん這い→匍匐)です。ハンドトラッキングでは、右手前の操縦桿を握って倒すと前後左右に進み、握ったまま親指を一度上げてから下ろすとボタンが押された状態になり(先端が光ります)、そのままねじるか左右に倒すと回転します。親指をもう一度上げると離れます。左手前のスロットルを握って押すと上昇、引くと下降します(飛ぶとき)。歩くときは親指を上げて下ろしてもジャンプします。操縦桿とスロットルはつまんでも動かせます(親指ボタンは握ったときだけ)。どちらも根元を握るかつまむと置き場所を変えられます。</span></li>
         <li><span>アバター</span><span>何体でも追加でき、着られるのは1体です。パネルのホームにアバターの名前が並び、押すとすぐそのアバターを着ます。アバターを持っている間は頭の上に「着る」ボタンが出て、押すとそのアバターを着ます(コントローラはもう一方のレーザーとトリガー、手は指先で押すかつまむ)。つかんだアバターは操作対象になります。</span></li>
         <li><span>着る</span><span>頭と手にアバターが追従します。着ているときに、何もない所を両手でつかんで(コントローラはグリップ、手はつまむ)広げると自分が小さく、縮めると大きくなります(パネルの「自分 ×」で元に戻せます)。別のアバターを着ると、着ていたアバターはその場所に残り、立っていればひとり遊びを、かがむ・しゃがむ・座る・匍匐ならその姿勢のままのひとり遊びを始めます。あなたは新しいアバターの位置へ移ります。ミラーをオンにすると全身を確認できます(重くなるので、最初はオフです)。</span></li>
         <li><span>持つ</span><span>着ていないアバターはいつでもつかんで動かせます。関節の球は最後に持った(またはパネルで選んだ)アバターに出ます。両手で広げると拡大・縮小します(パネルの「ポーズ ▶」に等身大・拡大・縮小もあります)。</span></li>
@@ -483,8 +511,7 @@ body.clayex #clayquick,body.clayex #clayglbtop,body.clayex #sidetog,body.clayex 
       <h2>デバッグ</h2>
       <label class="tog">WebGPU で描画する(実験)<input type="checkbox" id="gpuon"></label>
       <p class="status num" id="gpustat">描画: WebGL</p>
-      <label class="tog">物理演算に Rapier を使う(速い)<input type="checkbox" id="physw"></label>
-      <p class="status num" id="physwstat">物理演算: cannon-es で計算中</p>
+      <p class="status num" id="physwstat">物理演算: Rapier を読み込み中…</p>
       <p class="note">診断ログ(WebGPU のときだけ記録します)</p>
       <textarea id="diag" readonly rows="7" aria-label="診断ログ" style="width:100%;box-sizing:border-box;font:11px/1.4 ui-monospace,Consolas,monospace;resize:vertical"></textarea>
       <button class="btn" type="button" id="diagcopy">診断ログをコピー</button>
@@ -512,8 +539,7 @@ body.clayex #clayquick,body.clayex #clayglbtop,body.clayex #sidetog,body.clayex 
   var map = { imports: {
     'three': T + '/build/three.module.js', 'three/addons/': T + '/examples/jsm/',
     'three/webgpu': T + '/build/three.webgpu.js', 'three/tsl': T + '/build/three.tsl.js',
-    '@pixiv/three-vrm': V + '/lib/three-vrm.module.min.js', '@pixiv/three-vrm/nodes': V + '/lib/nodes/index.module.js',
-    'cannon-es': B + 'cannon-es@0.20.0/dist/cannon-es.js' } };
+    '@pixiv/three-vrm': V + '/lib/three-vrm.module.min.js', '@pixiv/three-vrm/nodes': V + '/lib/nodes/index.module.js' } };
   var el = document.createElement('script'); el.type = 'importmap'; el.textContent = JSON.stringify(map);
   document.currentScript.after(el);
 })();
@@ -532,15 +558,14 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
     return gc.call(this, type, opts);
   };
 }
-import * as CANNON from 'cannon-es';
 
 /* ---------- language: Japanese for Japanese browsers, English for everything else ---------- */
 const JA = /^ja\b/i.test((navigator.languages && navigator.languages[0]) || navigator.language || '');
 const t = (ja, en) => JA ? ja : en;
-const PAGE_EN = {"反発": "Bounce", "摩擦": "Friction", "まとめて置く": "At once", "デバッグ": "Debug", "何もない所を両手で握って自分の大きさを変える": "Resize yourself by gripping empty air with both hands", "同じ物を両手のレーザーでつかみ、手を広げると大きく、狭めると小さくなります。": "Take hold of one thing with both lasers: hands apart makes it bigger, together smaller.", ".glb / .fbx のファイルは、アバターではなく「置く物」として読み込めます(ここにドロップするか、下のボタン)。当たり判定は自動で作ります。": ".glb / .fbx files load as things to place, not avatars (drop them here, or use the button below). Their collision shapes are made automatically.", "glb / fbx を読み込んで置く": "Load a glb / fbx to place", "WebGPUは、サイドパネル最下部の「デバッグ」に詳細設定があります。": "More WebGPU settings are under Debug at the very bottom of the side panel.", "手で揺れものに触れる(自分と他のアバター)": "Hands touch spring bones (your own and other avatars’)", "診断ログ(WebGPU のときだけ記録します)": "Diagnostics log (recorded only with WebGPU)", "診断ログをコピー": "Copy the diagnostics log", "診断ログ": "Diagnostics log", "WebGPU で描画する(実験)": "Draw with WebGPU (experimental)", "物理演算に Rapier を使う(速い)": "Use Rapier for physics (faster)", "切り替えるとページを読み込み直します(読み込んだアバターや置いた物は消えます)。WebGPU を使えないときは自動で WebGL に戻ります。WebGPU のまま VR に入るには、PC の Chrome / Edge で chrome://flags/#webxr-webgpu-binding を Enabled にしてください(実験)。": "Switching reloads the page (loaded avatars and placed things will be gone). If WebGPU cannot be used the page goes back to WebGL by itself. To enter VR from WebGPU, set chrome://flags/#webxr-webgpu-binding to Enabled in Chrome / Edge on the PC (experimental).", "空の明るさ": "Sky brightness", "置く": "Place", "着る": "Wear", "VRで見る": "View in VR", "VRを終了": "Exit VR", "PCにも映す": "Show on PC", "読み込み中…": "Loading…", "VRMファイルをここにドロップ": "Drop a VRM file here", "ファイルはこのブラウザの中だけで読み込みます。どこにも送信しません。": "Files are read only inside this browser. Nothing is uploaded.", "ファイルを選ぶ": "Choose file", "ドロップして読み込む": "Drop to load", "モデル": "Models", "VRMを追加": "Add VRM", "何体でも読み込めます(最大9体)": "Load as many as you like (up to 9)", "下の設定は、選んでいるアバターに効きます。": "The settings below apply to the selected avatar.", "動き": "Motion", "速さ": "Speed", "円を描いて歩き回る": "Walk in a circle", "ポーズを初期化(Tポーズ)": "Reset pose (T-pose)", "表情": "Face", "自動まばたき": "Auto blink", "口パク（あいうえお）": "Lip sync (A-I-U-E-O)", "視線でカメラを追う": "Eyes follow the camera", "ハンドジェスチャーで表情を変える": "Hand gestures change the expression", "表情ボタンの対象": "Expression buttons apply to", "着ているアバター": "Worn avatar", "最後に持ったアバター": "Last held avatar", "ジェスチャー表情の対象": "Gesture expressions apply to", "口パクの対象": "Lip sync applies to", "「着ているアバター」は、VRで着ているアバターがいなければ最後に持ったアバター(一覧で選んだアバター)になります。ジェスチャーはグー=怒り、ピース=喜び、指差し=驚き、いいね=くつろぎ、ロック(人差し指と小指)=悲しみ、パー=元に戻す。コントローラでは、グリップ+トリガー+親指を乗せる=グー、グリップ+トリガー+親指を離す=いいね、グリップだけ+親指を乗せる=指差し、グリップだけ+親指を離す=ロック、トリガーだけ=ピース、何も押さない=パー(親指はスティックやボタンに触れていると「乗せる」)。": "“Worn avatar” falls back to the last held (selected) avatar when nothing is worn in VR. Gestures: fist = angry, peace = happy, point = surprised, thumbs up = relaxed, rock (index + little finger) = sad, open hand = reset. With controllers: grip + trigger + thumb resting = fist, grip + trigger + thumb lifted = thumbs up, grip only + thumb resting = point, grip only + thumb lifted = rock, trigger only = peace, nothing pressed = open hand (the thumb counts as resting while it touches the stick or a button).", "細かい調整": "Fine tuning", "モデルを読み込むと表情の一覧が出ます。": "Load a model to see its expressions.", "表情をリセット": "Reset expression", "手の形": "Hand shape", "ライト": "Lights", "環境光": "Ambient", "メインライト": "Key light", "メインライトの向き": "Key light direction", "メインライトの高さ": "Key light height", "輪郭ライト": "Rim light", "色味(青←→暖)": "Tint (cool ↔ warm)", "表示": "Display", "非VR時の視野角": "Field of view (non-VR)", "ミラー": "Mirror", "ミラーの大きさ": "Mirror size", "関節ハンドル(ドラッグでポーズ)": "Joint handles (drag to pose)", "指のハンドルも出す": "Show finger handles too", "ハンドルは頭・胴・腰・両手・両足と、緑の肘・膝(と指)です。手足は引っぱるとIKで腕や脚ごと動き、腰を動かしても足は床に残ります。IKの曲がり方が崩れたら、緑の肘・膝の球を曲げたい方向へ動かすと、手足の位置はそのままで向きだけ直せます。": "Handles sit on the head, chest, hips, hands and feet, plus green elbows and knees (and fingers). Pulling a hand or foot moves the whole limb by IK, and moving the hips keeps the feet on the floor. If a limb bends the wrong way, move its green elbow/knee ball toward the bend you want; the hand or foot stays put.", "揺れもの(スプリングボーン)": "Spring bones (hair, skirts)", "VRで着るとき身長を合わせる": "Match my height when wearing in VR", "確認中…": "Checking…", "VR中もPC画面に片目の映像を出す": "Show one eye on the PC screen during VR", "VR中のPC画面の視野角": "PC screen field of view in VR", "左目から見た映像をこの画面にも描きます。その分だけ描画が重くなるので、VRがカクつくときはオフにしてください。": "Draws the left-eye view on this screen as well. It costs extra rendering, so turn it off if VR stutters.", "パススルー": "Passthrough", "パネル": "Panels", "移動": "Move", "アバター": "Avatars", "持つ": "Hold", "コントローラ": "Controllers", "指": "Fingers", "操作パネルは、移動すると一緒についてきます。ハンドトラッキングでは左端の棒をつまむ(握る)たびに開く/閉じるが切り替わり、そのまま運べます。指先で押すとボタンが反応します。コントローラでは左の X ボタンで表示/非表示を切り替えます。レーザーとトリガーで押し、レーザーを当ててグリップで運びます(B/Yで呼び戻し)。": "The control panel travels with you. With hand tracking, each time you pinch (or grab) the bar on its left edge the panel opens or closes, and you can carry it; press its buttons with a fingertip. With controllers, X on the left controller shows or hides it: point the laser and pull the trigger to press, or point and hold the grip to carry it (B/Y brings it back).", "「歩く」は地面の上を進み、地面には潜れません。歩くときもスロットルで上下でき、上へ押すとジャンプ、下へ引くと、かがむ→しゃがむ→女の子座り→四つん這い→匍匐と低くなります(低いほどゆっくり進み、四つん這いはハイハイ、匍匐は匍匐前進)。「飛ぶ」は地面も壁もすり抜けます。コントローラでは、左スティックを前に倒すと左手のレーザーの向きへ、手前に倒すとその反対へ進み、左右で横へ平行移動します。右スティックの左右で回転します。A でジャンプです(X はパネルの表示/非表示)。歩くときに左のレーザーを上へ向けてスティックを前に倒すと上(立ち上がる→ジャンプ)、手前に倒すと下(かがむ→しゃがむ→女の子座り→四つん這い→匍匐)です。ハンドトラッキングでは、右手前の操縦桿を握って倒すと前後左右に進み、握ったまま親指を一度上げてから下ろすとボタンが押された状態になり(先端が光ります)、そのままねじるか左右に倒すと回転します。親指をもう一度上げると離れます。左手前のスロットルを握って押すと上昇、引くと下降します(飛ぶとき)。歩くときは親指を上げて下ろしてもジャンプします。操縦桿とスロットルはつまんでも動かせます(親指ボタンは握ったときだけ)。どちらも根元を握るかつまむと置き場所を変えられます。": "“Walk” keeps you on the ground; you can’t sink into it. While walking the throttle still goes up and down: push it to jump, pull it to get lower, from bending to squatting, a girl's sit, all fours and lying flat (the lower you are, the slower you move; on all fours you crawl, lying flat you creep). “Fly” passes through the ground and walls. With controllers, push the left stick forward to go where the left laser points, pull it back to go the opposite way, and push it sideways to strafe. The right stick turns you left and right. A jumps (X shows or hides the panel). While walking, point the left laser upward: stick forward goes up (stand up, then jump) and stick back goes down (bend, squat, girl's sit, all fours, lie flat). With hand tracking, grab the joystick at your front right and tilt it to move; while holding it, lift your thumb and lower it again to press its button (the top lights up), then twist or tilt it sideways to turn; lift your thumb again to let go of the button. Grab the throttle at your front left and push it to rise or pull it to sink (while flying). While walking, the thumb lift-and-lower also jumps. You can also pinch the stick or the throttle to work it (the thumb button needs a fist). Grab or pinch the base of either one to move it.", "何体でも追加でき、着られるのは1体です。パネルのホームにアバターの名前が並び、押すとすぐそのアバターを着ます。アバターを持っている間は頭の上に「着る」ボタンが出て、押すとそのアバターを着ます(コントローラはもう一方のレーザーとトリガー、手は指先で押すかつまむ)。つかんだアバターは操作対象になります。": "Add as many avatars as you like; you can wear one at a time. The panel’s home page lists them by name; press one to put it on right away. While you hold an avatar, a “Wear” button floats over its head: press it to put that avatar on (the other controller’s laser and trigger, or a fingertip or pinch). An avatar you grab becomes the target.", "頭と手にアバターが追従します。着ているときに、何もない所を両手でつかんで(コントローラはグリップ、手はつまむ)広げると自分が小さく、縮めると大きくなります(パネルの「自分 ×」で元に戻せます)。別のアバターを着ると、着ていたアバターはその場所に残り、立っていればひとり遊びを、かがむ・しゃがむ・座る・匍匐ならその姿勢のままのひとり遊びを始めます。あなたは新しいアバターの位置へ移ります。ミラーをオンにすると全身を確認できます(重くなるので、最初はオフです)。": "The avatar follows your head and hands. While wearing it, grab empty air with both hands (grip on controllers, pinch with hands) and pull them apart to shrink or together to grow (“Me ×” on the panel resets it). When you put on another one, the one you had on stays where it is and starts playing on its own, in the posture you left it in (standing, bending, squatting, sitting or lying), and you move to the new one. Turn the mirror on to check your whole body (it is off at first: it is heavy).", "着ていないアバターはいつでもつかんで動かせます。関節の球は最後に持った(またはパネルで選んだ)アバターに出ます。両手で広げると拡大・縮小します(パネルの「ポーズ ▶」に等身大・拡大・縮小もあります)。": "Avatars you are not wearing can be grabbed and moved at any time. Joint balls appear on the last avatar you held (or picked on the panel). Pull two hands apart to resize (the panel’s “Pose ▶” page also has life size, bigger and smaller).", "アバターをグリップで持つと頭の上に「着る」ボタンが出て、もう一方のレーザーとトリガーで押すとそのアバターを着ます。両手で握って広げると拡大・縮小します。関節の球はレーザーを当ててトリガーを引いたまま動かします。": "Hold an avatar with the grip and a “Wear” button appears over its head; press it with the other controller’s laser and trigger to put that avatar on. Grip with both controllers and pull apart to resize. Point at a joint ball and hold the trigger to move it.", "グー・ピース・指差し・いいね・ロックで表情が変わり、パーで戻ります(コントローラではグリップ・トリガー・親指の組み合わせ)。": "Fist, peace, point, thumbs up and rock change the expression; an open hand resets it (on controllers, by combining grip, trigger and thumb).", "ハンドトラッキング中は指の曲げもアバターに反映します。": "With hand tracking, your finger bends carry over to the avatar.", "3Dビュー": "3D view", "モード": "Mode", "VR中に使えます": "Available in VR", "VRヘッドセットを確認中…": "Checking for a VR headset…", "VRの左目の映像をこの画面にも出します": "Also show the VR left-eye view on this screen", "表情を一発で変える": "One-tap expressions", "対象の手": "Which hand", "ライトのプリセット": "Light presets", "消した物を戻す": "Undo delete", "カメラモード": "Camera mode", "猫": "Cats", "猫を置く": "Add a cat", "猫を全部帰す": "Send the cats home", "猫(「物を置く」にあります)は、歩き回ったり、座ったり、香箱座りをしたり、毛づくろい・伸び・昼寝をしたり、アバターやあなたのそばへ寄ってきます。近くにいると首をかしげて見つめ、ゆっくりまばたきします。つまむ(コントローラはレーザー+トリガーかグリップ)と首の後ろを持ってぶら下げられ、離すと足から着地します。手で背中や頭をなでると、ニャーと鳴いてゴロゴロ言い、くつろぎます。物をぶつけると驚いて逃げます。猫じゃらし(「物を置く」にあります)を振ると、身を低くして狙い、お尻を振って飛びかかります。高い所で揺らすと後ろ足で立ってパンチします。箱の上に飛び乗ったり、座っているアバターのひざに乗って丸くなったりもします。毛糸玉(「物を置く」にあります)が転がると追いかけて前足でパンチし、また転がして遊びます。立っているアバターやあなたの肩(左右)や頭に飛び乗ってくることもあり、持ち上げた猫を肩や頭の近くで離すとそこに乗ります。肩の上では横や斜め、前を向きます。同じ場所に2匹は乗りません。箱(「物を置く」にあります)を置くと入り込んでくつろぎます。訪ねてきた相手の足元では、すり寄りながらぐるぐる回ります。PCではドラッグで持ち上げ、マウスを乗せて動かすとなでられます。": "Cats (under Objects) wander about, sit, loaf, groom, stretch and nap, and come over to the avatars and to you. Close by, they tilt their heads at you and give you slow blinks. Pinch one (laser + trigger or grip on a controller) to lift it by the scruff; let go and it lands on its feet. Stroke its back or head and it meows, purrs and settles down. Hit it with something and it startles and runs off. Wave the cat teaser (under Objects) and they crouch, wiggle and pounce; dangle it high and they rear up and bat at it. They also jump up onto boxes, and curl up on the lap of a sitting avatar. When a yarn ball (under Objects) rolls by, cats chase it and bat it with a paw to send it rolling again. They hop up onto a standing avatar’s or your shoulders (either side) or head, and a cat you let go of next to one climbs onto it; on a shoulder they face sideways, half round or forwards. Two cats never take the same spot. Put out a box (under Objects) and they climb in and settle down. Around the feet of whoever they visit, they weave and rub against the legs. On a PC, drag to lift it, or move the mouse over it to stroke it.", "大きさ": "Size", "効果音": "Sound effects", "音量": "Volume", "コントローラで物や操作パネルをつかんでいる間は、スティックを手前に倒すと手元まで引き寄せ、前に倒すと遠ざけられ、左右に倒すと回せます。グリップで持っている間にトリガーを引くと、向きが90度単位にそろいます。持っている間に A(右)か Y(左)を押すと、その物を消します(ミラーはオフに)。消した物はパネルの「取り消し」で戻せます。ミラーも、レーザーを当ててグリップするか枠をつまむと運べます(PCではドラッグ、R で回転)。": "While a controller holds something (the control panel too), pull the stick back to reel it in to your hand, push it forward to send it away, and push it sideways to turn it. Holding it with the grip, pull the trigger to square it up to 90° steps. Press A (right) or Y (left) while holding to delete it (the mirror is switched off); Undo on the panel brings it back. The mirror can be carried too: point at it and hold the grip, or pinch its frame (on a PC, drag it; R turns it).", "移動モード": "Movement", "物を置く": "Objects", "押すと目の前に出てきます。VRでは指でつまむか、コントローラのグリップ(またはトリガー)でつかみ、振って離すと投げられます。": "Press one and it appears in front of you. In VR, pinch it or grab it with the controller grip (or trigger); swing and let go to throw.", "置く物": "Things to place", "選んだ物を固定": "Lock selected", "選んだ物を消す": "Remove selected", "大きく": "Bigger", "小さく": "Smaller", "全部消す": "Clear all", "物理演算": "Physics", "重力": "Gravity", "アバターの体に当たる": "Objects hit avatars", "VRの手で押したりはじいたりできる": "VR hands can push and flick things", "PCでは物をドラッグで動かし、振って離すと投げられます。ドラッグ中はホイールで奥・手前、R で回転。Delete で選んだ物を消します。VRでは、物を選ぶと横にインスペクタが出て、その下の「ぜんたい」で物理演算全体のオン・オフができます。ミラーも選べ、固定できます。物理演算なしにした物は宙に止まり、台や壁として使えます(光っている物が選択中、青みがかった物が物理演算なし)。固定した物はつかめず、動かせません(選ぶことはできます)。": "On a PC, drag an object to move it; swing and release to throw. While dragging, the wheel moves it nearer or farther and R turns it. Delete removes the selected object. In VR, selecting something shows the inspector beside the panel, with an Everything panel under it to switch all physics on or off. The mirror can be selected and locked too. An object with no physics stays in the air and works as a shelf or wall (a glowing object is selected, a bluish one has no physics). A locked object can’t be taken hold of or moved (it can still be selected).", "影を落とす": "Cast shadows", "物を置く・猫と遊ぶのはVRMなしでもできます。": "Placing things and playing with cats work without a VRM, too.", "アバターを追わない、好きな位置に置ける固定カメラで映します。VRではカメラが見え、物のように持って動かせます(上のモニターに、こちら向きでPC画面と同じ映像が出て、離れるほど大きくなります。モニターを持っても運べます)。持っている間は、トリガーでアバターの方を向き、右スティック左右で左右にパンし(遠いほどゆっくり)、右スティック上下で引き寄せ・遠ざけます。左スティックはふだんどおり自分の移動です。PC画面でドラッグすると向き、W A S D で移動(スペースで上、C で下、Shift で速く)、ホイールで視野角が変わります": "Shows the scene from a fixed camera you can put anywhere (it does not follow the avatar). In VR the camera is there to see, and you can carry it like a thing (the monitor on top faces you with the same picture as the PC screen and grows as the camera goes farther away; you can carry the camera by the monitor too). While you hold it, the trigger turns it toward the avatar, the right stick sideways pans left and right (slower the farther away it is) and forward and back sends it away or reels it in. The left stick moves you as usual. On the PC screen, drag to turn it, W A S D to move it (Space up, C down, Shift fast), and the wheel to change the field of view", "選んだ物を物理演算なしに": "No physics for selected", "ミラーを固定": "Lock the mirror", "ニアクリップ(目の近くの自分の体を消す)": "Near clip (hide your own body close to your eyes)", "ニアクリップの距離": "Near clip distance", "VRで着ているアバターの体のうち、目からこの距離より近い所を、透明なグラデーションで消します(下を向いたとき体で足元が見えにくいのを防ぎます)。距離は標準の大きさのときの値で、アバターの大きさに合わせて変わります。自分の顔に近づけた手も消えるので、気になるときは距離を短くしてください。ミラーとPC画面には全身が映ります。": "Parts of the avatar you wear in VR that are nearer your eyes than this fade out in a see-through gradient (so your body doesn’t hide what is below you when you look down). The distance is for a standard-size avatar and changes with the avatar’s size. Hands brought close to your face fade too; shorten the distance if that bothers you. The mirror and the PC screen still show the whole body.", "PCでは W A S D で、見ている向きへ移動します(上や下を向いていれば、その角度のまま)。スペースで真上、C で真下へ移動し、Shift を押しながらだと速くなります。VRの「移動モード」が「歩く」なら地面より下には行けず、上へ行きすぎるとジャンプします。": "On a PC, W A S D move you the way you are looking (looking up or down, along that slope); Space goes straight up and C straight down, and holding Shift makes it fast. With Movement set to “Walk” (under VR) you can’t go below the ground, and going up too far jumps.", "VRMテンプレート": "VRM Template", "VRMアバターを着て、物を置いて、猫と遊ぶための基本の場所": "A basic place for wearing VRM avatars, placing things and playing with cats"};
+const PAGE_EN = {"反発": "Bounce", "摩擦": "Friction", "まとめて置く": "At once", "デバッグ": "Debug", "何もない所を両手で握って自分の大きさを変える": "Resize yourself by gripping empty air with both hands", "同じ物を両手のレーザーでつかみ、手を広げると大きく、狭めると小さくなります。": "Take hold of one thing with both lasers: hands apart makes it bigger, together smaller.", ".glb / .fbx のファイルは、アバターではなく「置く物」として読み込めます(ここにドロップするか、下のボタン)。当たり判定は自動で作ります。": ".glb / .fbx files load as things to place, not avatars (drop them here, or use the button below). Their collision shapes are made automatically.", "glb / fbx を読み込んで置く": "Load a glb / fbx to place", "WebGPUは、サイドパネル最下部の「デバッグ」に詳細設定があります。": "More WebGPU settings are under Debug at the very bottom of the side panel.", "手で揺れものに触れる(自分と他のアバター)": "Hands touch spring bones (your own and other avatars’)", "診断ログ(WebGPU のときだけ記録します)": "Diagnostics log (recorded only with WebGPU)", "診断ログをコピー": "Copy the diagnostics log", "診断ログ": "Diagnostics log", "WebGPU で描画する(実験)": "Draw with WebGPU (experimental)", "物理演算に Rapier を使う(速い)": "Use Rapier for physics (faster)", "切り替えるとページを読み込み直します(読み込んだアバターや置いた物は消えます)。WebGPU を使えないときは自動で WebGL に戻ります。WebGPU のまま VR に入るには、PC の Chrome / Edge で chrome://flags/#webxr-webgpu-binding を Enabled にしてください(実験)。": "Switching reloads the page (loaded avatars and placed things will be gone). If WebGPU cannot be used the page goes back to WebGL by itself. To enter VR from WebGPU, set chrome://flags/#webxr-webgpu-binding to Enabled in Chrome / Edge on the PC (experimental).", "空の明るさ": "Sky brightness", "置く": "Place", "着る": "Wear", "VRで見る": "View in VR", "VRを終了": "Exit VR", "PCにも映す": "Show on PC", "読み込み中…": "Loading…", "VRMファイルをここにドロップ": "Drop a VRM file here", "ファイルはこのブラウザの中だけで読み込みます。どこにも送信しません。": "Files are read only inside this browser. Nothing is uploaded.", "ファイルを選ぶ": "Choose file", "ドロップして読み込む": "Drop to load", "モデル": "Models", "VRMを追加": "Add VRM", "何体でも読み込めます(最大9体)": "Load as many as you like (up to 9)", "下の設定は、選んでいるアバターに効きます。": "The settings below apply to the selected avatar.", "動き": "Motion", "速さ": "Speed", "円を描いて歩き回る": "Walk in a circle", "ポーズを初期化(Tポーズ)": "Reset pose (T-pose)", "表情": "Face", "自動まばたき": "Auto blink", "口パク（あいうえお）": "Lip sync (A-I-U-E-O)", "視線でカメラを追う": "Eyes follow the camera", "ハンドジェスチャーで表情を変える": "Hand gestures change the expression", "表情ボタンの対象": "Expression buttons apply to", "着ているアバター": "Worn avatar", "最後に持ったアバター": "Last held avatar", "ジェスチャー表情の対象": "Gesture expressions apply to", "口パクの対象": "Lip sync applies to", "「着ているアバター」は、VRで着ているアバターがいなければ最後に持ったアバター(一覧で選んだアバター)になります。ジェスチャーはグー=怒り、ピース=喜び、指差し=驚き、いいね=くつろぎ、ロック(人差し指と小指)=悲しみ、パー=元に戻す。コントローラでは、グリップ+トリガー+親指を乗せる=グー、グリップ+トリガー+親指を離す=いいね、グリップだけ+親指を乗せる=指差し、グリップだけ+親指を離す=ロック、トリガーだけ=ピース、何も押さない=パー(親指はスティックやボタンに触れていると「乗せる」)。": "“Worn avatar” falls back to the last held (selected) avatar when nothing is worn in VR. Gestures: fist = angry, peace = happy, point = surprised, thumbs up = relaxed, rock (index + little finger) = sad, open hand = reset. With controllers: grip + trigger + thumb resting = fist, grip + trigger + thumb lifted = thumbs up, grip only + thumb resting = point, grip only + thumb lifted = rock, trigger only = peace, nothing pressed = open hand (the thumb counts as resting while it touches the stick or a button).", "細かい調整": "Fine tuning", "モデルを読み込むと表情の一覧が出ます。": "Load a model to see its expressions.", "表情をリセット": "Reset expression", "手の形": "Hand shape", "ライト": "Lights", "環境光": "Ambient", "メインライト": "Key light", "メインライトの向き": "Key light direction", "メインライトの高さ": "Key light height", "輪郭ライト": "Rim light", "色味(青←→暖)": "Tint (cool ↔ warm)", "表示": "Display", "非VR時の視野角": "Field of view (non-VR)", "ミラー": "Mirror", "ミラーの大きさ": "Mirror size", "関節ハンドル(ドラッグでポーズ)": "Joint handles (drag to pose)", "指のハンドルも出す": "Show finger handles too", "ハンドルは頭・胴・腰・両手・両足と、緑の肘・膝(と指)です。手足は引っぱるとIKで腕や脚ごと動き、腰を動かしても足は床に残ります。IKの曲がり方が崩れたら、緑の肘・膝の球を曲げたい方向へ動かすと、手足の位置はそのままで向きだけ直せます。": "Handles sit on the head, chest, hips, hands and feet, plus green elbows and knees (and fingers). Pulling a hand or foot moves the whole limb by IK, and moving the hips keeps the feet on the floor. If a limb bends the wrong way, move its green elbow/knee ball toward the bend you want; the hand or foot stays put.", "揺れもの(スプリングボーン)": "Spring bones (hair, skirts)", "VRで着るとき身長を合わせる": "Match my height when wearing in VR", "確認中…": "Checking…", "VR中もPC画面に片目の映像を出す": "Show one eye on the PC screen during VR", "VR中のPC画面の視野角": "PC screen field of view in VR", "左目から見た映像をこの画面にも描きます。その分だけ描画が重くなるので、VRがカクつくときはオフにしてください。": "Draws the left-eye view on this screen as well. It costs extra rendering, so turn it off if VR stutters.", "パススルー": "Passthrough", "パネル": "Panels", "移動": "Move", "アバター": "Avatars", "持つ": "Hold", "コントローラ": "Controllers", "指": "Fingers", "操作パネルは、移動すると一緒についてきます。ハンドトラッキングでは左端の棒をつまむ(握る)たびに開く/閉じるが切り替わり、そのまま運べます。指先で押すとボタンが反応します。コントローラでは左の X ボタンで表示/非表示を切り替えます。レーザーとトリガーで押し、レーザーを当ててグリップで運びます(B/Yで呼び戻し)。": "The control panel travels with you. With hand tracking, each time you pinch (or grab) the bar on its left edge the panel opens or closes, and you can carry it; press its buttons with a fingertip. With controllers, X on the left controller shows or hides it: point the laser and pull the trigger to press, or point and hold the grip to carry it (B/Y brings it back).", "「歩く」は地面の上を進み、地面には潜れません。歩くときもスロットルで上下でき、上へ押すとジャンプ、下へ引くと、かがむ→しゃがむ→女の子座り→四つん這い→匍匐と低くなります(低いほどゆっくり進み、四つん這いはハイハイ、匍匐は匍匐前進)。「飛ぶ」は地面も壁もすり抜けます。コントローラでは、左スティックを前に倒すと左手のレーザーの向きへ、手前に倒すとその反対へ進み、左右に倒すと回転します(右スティックの左右と同じ)。A でジャンプです(X はパネルの表示/非表示)。歩くときに左のレーザーを上へ向けてスティックを前に倒すと上(立ち上がる→ジャンプ)、手前に倒すと下(かがむ→しゃがむ→女の子座り→四つん這い→匍匐)です。ハンドトラッキングでは、右手前の操縦桿を握って倒すと前後左右に進み、握ったまま親指を一度上げてから下ろすとボタンが押された状態になり(先端が光ります)、そのままねじるか左右に倒すと回転します。親指をもう一度上げると離れます。左手前のスロットルを握って押すと上昇、引くと下降します(飛ぶとき)。歩くときは親指を上げて下ろしてもジャンプします。操縦桿とスロットルはつまんでも動かせます(親指ボタンは握ったときだけ)。どちらも根元を握るかつまむと置き場所を変えられます。": "“Walk” keeps you on the ground; you can’t sink into it. While walking the throttle still goes up and down: push it to jump, pull it to get lower, from bending to squatting, a girl's sit, all fours and lying flat (the lower you are, the slower you move; on all fours you crawl, lying flat you creep). “Fly” passes through the ground and walls. With controllers, push the left stick forward to go where the left laser points, pull it back to go the opposite way, and push it sideways to turn (as the right stick does). A jumps (X shows or hides the panel). While walking, point the left laser upward: stick forward goes up (stand up, then jump) and stick back goes down (bend, squat, girl's sit, all fours, lie flat). With hand tracking, grab the joystick at your front right and tilt it to move; while holding it, lift your thumb and lower it again to press its button (the top lights up), then twist or tilt it sideways to turn; lift your thumb again to let go of the button. Grab the throttle at your front left and push it to rise or pull it to sink (while flying). While walking, the thumb lift-and-lower also jumps. You can also pinch the stick or the throttle to work it (the thumb button needs a fist). Grab or pinch the base of either one to move it.", "何体でも追加でき、着られるのは1体です。パネルのホームにアバターの名前が並び、押すとすぐそのアバターを着ます。アバターを持っている間は頭の上に「着る」ボタンが出て、押すとそのアバターを着ます(コントローラはもう一方のレーザーとトリガー、手は指先で押すかつまむ)。つかんだアバターは操作対象になります。": "Add as many avatars as you like; you can wear one at a time. The panel’s home page lists them by name; press one to put it on right away. While you hold an avatar, a “Wear” button floats over its head: press it to put that avatar on (the other controller’s laser and trigger, or a fingertip or pinch). An avatar you grab becomes the target.", "頭と手にアバターが追従します。着ているときに、何もない所を両手でつかんで(コントローラはグリップ、手はつまむ)広げると自分が小さく、縮めると大きくなります(パネルの「自分 ×」で元に戻せます)。別のアバターを着ると、着ていたアバターはその場所に残り、立っていればひとり遊びを、かがむ・しゃがむ・座る・匍匐ならその姿勢のままのひとり遊びを始めます。あなたは新しいアバターの位置へ移ります。ミラーをオンにすると全身を確認できます(重くなるので、最初はオフです)。": "The avatar follows your head and hands. While wearing it, grab empty air with both hands (grip on controllers, pinch with hands) and pull them apart to shrink or together to grow (“Me ×” on the panel resets it). When you put on another one, the one you had on stays where it is and starts playing on its own, in the posture you left it in (standing, bending, squatting, sitting or lying), and you move to the new one. Turn the mirror on to check your whole body (it is off at first: it is heavy).", "着ていないアバターはいつでもつかんで動かせます。関節の球は最後に持った(またはパネルで選んだ)アバターに出ます。両手で広げると拡大・縮小します(パネルの「ポーズ ▶」に等身大・拡大・縮小もあります)。": "Avatars you are not wearing can be grabbed and moved at any time. Joint balls appear on the last avatar you held (or picked on the panel). Pull two hands apart to resize (the panel’s “Pose ▶” page also has life size, bigger and smaller).", "アバターをグリップで持つと頭の上に「着る」ボタンが出て、もう一方のレーザーとトリガーで押すとそのアバターを着ます。両手で握って広げると拡大・縮小します。関節の球はレーザーを当ててトリガーを引いたまま動かします。": "Hold an avatar with the grip and a “Wear” button appears over its head; press it with the other controller’s laser and trigger to put that avatar on. Grip with both controllers and pull apart to resize. Point at a joint ball and hold the trigger to move it.", "グー・ピース・指差し・いいね・ロックで表情が変わり、パーで戻ります(コントローラではグリップ・トリガー・親指の組み合わせ)。": "Fist, peace, point, thumbs up and rock change the expression; an open hand resets it (on controllers, by combining grip, trigger and thumb).", "ハンドトラッキング中は指の曲げもアバターに反映します。": "With hand tracking, your finger bends carry over to the avatar.", "3Dビュー": "3D view", "モード": "Mode", "VR中に使えます": "Available in VR", "VRヘッドセットを確認中…": "Checking for a VR headset…", "VRの左目の映像をこの画面にも出します": "Also show the VR left-eye view on this screen", "表情を一発で変える": "One-tap expressions", "対象の手": "Which hand", "ライトのプリセット": "Light presets", "消した物を戻す": "Undo delete", "カメラモード": "Camera mode", "猫": "Cats", "猫を置く": "Add a cat", "猫を全部帰す": "Send the cats home", "猫(「物を置く」にあります)は、歩き回ったり、座ったり、香箱座りをしたり、毛づくろい・伸び・昼寝をしたり、アバターやあなたのそばへ寄ってきます。近くにいると首をかしげて見つめ、ゆっくりまばたきします。つまむ(コントローラはレーザー+トリガーかグリップ)と首の後ろを持ってぶら下げられ、離すと足から着地します。手で背中や頭をなでると、ニャーと鳴いてゴロゴロ言い、くつろぎます。物をぶつけると驚いて逃げます。猫じゃらし(「物を置く」にあります)を振ると、身を低くして狙い、お尻を振って飛びかかります。高い所で揺らすと後ろ足で立ってパンチします。箱の上に飛び乗ったり、座っているアバターのひざに乗って丸くなったりもします。毛糸玉(「物を置く」にあります)が転がると追いかけて前足でパンチし、また転がして遊びます。立っているアバターやあなたの肩(左右)や頭に飛び乗ってくることもあり、持ち上げた猫を肩や頭の近くで離すとそこに乗ります。肩の上では横や斜め、前を向きます。同じ場所に2匹は乗りません。箱(「物を置く」にあります)を置くと入り込んでくつろぎます。訪ねてきた相手の足元では、すり寄りながらぐるぐる回ります。PCではドラッグで持ち上げ、マウスを乗せて動かすとなでられます。": "Cats (under Objects) wander about, sit, loaf, groom, stretch and nap, and come over to the avatars and to you. Close by, they tilt their heads at you and give you slow blinks. Pinch one (laser + trigger or grip on a controller) to lift it by the scruff; let go and it lands on its feet. Stroke its back or head and it meows, purrs and settles down. Hit it with something and it startles and runs off. Wave the cat teaser (under Objects) and they crouch, wiggle and pounce; dangle it high and they rear up and bat at it. They also jump up onto boxes, and curl up on the lap of a sitting avatar. When a yarn ball (under Objects) rolls by, cats chase it and bat it with a paw to send it rolling again. They hop up onto a standing avatar’s or your shoulders (either side) or head, and a cat you let go of next to one climbs onto it; on a shoulder they face sideways, half round or forwards. Two cats never take the same spot. Put out a box (under Objects) and they climb in and settle down. Around the feet of whoever they visit, they weave and rub against the legs. On a PC, drag to lift it, or move the mouse over it to stroke it.", "大きさ": "Size", "効果音": "Sound effects", "音量": "Volume", "コントローラで物や操作パネルをつかんでいる間は、スティックを手前に倒すと手元まで引き寄せ、前に倒すと遠ざけられ、左右に倒すと回せます。グリップで持っている間にトリガーを引くと、向きが90度単位にそろいます。持っている間に A(右)か Y(左)を押すと、その物を消します(ミラーはオフに)。消した物はパネルの「取り消し」で戻せます。ミラーも、レーザーを当ててグリップするか枠をつまむと運べます(PCではドラッグ、R で回転)。": "While a controller holds something (the control panel too), pull the stick back to reel it in to your hand, push it forward to send it away, and push it sideways to turn it. Holding it with the grip, pull the trigger to square it up to 90° steps. Press A (right) or Y (left) while holding to delete it (the mirror is switched off); Undo on the panel brings it back. The mirror can be carried too: point at it and hold the grip, or pinch its frame (on a PC, drag it; R turns it).", "移動モード": "Movement", "物を置く": "Objects", "押すと目の前に出てきます。VRでは指でつまむか、コントローラのグリップ(またはトリガー)でつかみ、振って離すと投げられます。": "Press one and it appears in front of you. In VR, pinch it or grab it with the controller grip (or trigger); swing and let go to throw.", "置く物": "Things to place", "選んだ物を固定": "Lock selected", "選んだ物を消す": "Remove selected", "大きく": "Bigger", "小さく": "Smaller", "全部消す": "Clear all", "物理演算": "Physics", "重力": "Gravity", "アバターの体に当たる": "Objects hit avatars", "VRの手で押したりはじいたりできる": "VR hands can push and flick things", "PCでは物をドラッグで動かし、振って離すと投げられます。ドラッグ中はホイールで奥・手前、R で回転。Delete で選んだ物を消します。VRでは、物を選ぶと横にインスペクタが出て、その下の「ぜんたい」で物理演算全体のオン・オフができます。ミラーも選べ、固定できます。物理演算なしにした物は宙に止まり、台や壁として使えます(光っている物が選択中、青みがかった物が物理演算なし)。固定した物はつかめず、動かせません(選ぶことはできます)。": "On a PC, drag an object to move it; swing and release to throw. While dragging, the wheel moves it nearer or farther and R turns it. Delete removes the selected object. In VR, selecting something shows the inspector beside the panel, with an Everything panel under it to switch all physics on or off. The mirror can be selected and locked too. An object with no physics stays in the air and works as a shelf or wall (a glowing object is selected, a bluish one has no physics). A locked object can’t be taken hold of or moved (it can still be selected).", "影を落とす": "Cast shadows", "物を置く・猫と遊ぶのはVRMなしでもできます。": "Placing things and playing with cats work without a VRM, too.", "アバターを追わない、好きな位置に置ける固定カメラで映します。VRではカメラが見え、物のように持って動かせます(上のモニターに、こちら向きでPC画面と同じ映像が出て、離れるほど大きくなります。モニターを持っても運べます)。持っている間は、トリガーでアバターの方を向き、右スティック左右で左右にパンし(遠いほどゆっくり)、右スティック上下で引き寄せ・遠ざけます。左スティックはふだんどおり自分の移動です。PC画面でドラッグすると向き、W A S D で移動(スペースで上、C で下、Shift で速く)、ホイールで視野角が変わります": "Shows the scene from a fixed camera you can put anywhere (it does not follow the avatar). In VR the camera is there to see, and you can carry it like a thing (the monitor on top faces you with the same picture as the PC screen and grows as the camera goes farther away; you can carry the camera by the monitor too). While you hold it, the trigger turns it toward the avatar, the right stick sideways pans left and right (slower the farther away it is) and forward and back sends it away or reels it in. The left stick moves you as usual. On the PC screen, drag to turn it, W A S D to move it (Space up, C down, Shift fast), and the wheel to change the field of view", "選んだ物を物理演算なしに": "No physics for selected", "ミラーを固定": "Lock the mirror", "ニアクリップ(目の近くの自分の体を消す)": "Near clip (hide your own body close to your eyes)", "ニアクリップの距離": "Near clip distance", "VRで着ているアバターの体のうち、目からこの距離より近い所を、透明なグラデーションで消します(下を向いたとき体で足元が見えにくいのを防ぎます)。距離は標準の大きさのときの値で、アバターの大きさに合わせて変わります。自分の顔に近づけた手も消えるので、気になるときは距離を短くしてください。ミラーとPC画面には全身が映ります。": "Parts of the avatar you wear in VR that are nearer your eyes than this fade out in a see-through gradient (so your body doesn’t hide what is below you when you look down). The distance is for a standard-size avatar and changes with the avatar’s size. Hands brought close to your face fade too; shorten the distance if that bothers you. The mirror and the PC screen still show the whole body.", "PCでは W A S D で、見ている向きへ移動します(上や下を向いていれば、その角度のまま)。スペースで真上、C で真下へ移動し、Shift を押しながらだと速くなります。VRの「移動モード」が「歩く」なら地面より下には行けず、上へ行きすぎるとジャンプします。": "On a PC, W A S D move you the way you are looking (looking up or down, along that slope); Space goes straight up and C straight down, and holding Shift makes it fast. With Movement set to “Walk” (under VR) you can’t go below the ground, and going up too far jumps.", "VRMテンプレート": "VRM Template", "VRMアバターを着て、物を置いて、猫と遊ぶための基本の場所": "A basic place for wearing VRM avatars, placing things and playing with cats", "自分について来る": "Follow me", "カメラモードのカメラを、自分からの位置のまま連れて歩きます。スティックやテレポートで移動しても、部屋の中を歩いても、向きを変えても、カメラは今の位置関係のままついて来ます(頭を動かして見回しても、しゃがんでも、カメラは揺れません)。カメラを持って動かしたり、PC画面で動かしたりすると、その位置が新しい「自分からの位置」になります。オフにすると、その場に止まります": "Takes the camera of Camera mode along with you, keeping its place from you. Move with the stick or a teleport, walk about the room or turn, and the camera comes along as it is placed from you (looking around with your head or crouching does not swing it). Carry the camera or move it on the PC screen and that becomes its new place from you. Turned off, it stays where it is"};
 Object.assign(PAGE_EN, { "粘土": "Clay", "VRMアバターを着て、ろくろ・麺棒・カッターと指で粘土をこねる場所": "A place to wear VRM avatars and shape clay with a wheel, a rolling pin, a cutter and your fingers",
   "ろくろ・麺棒・カッター・へらと、VRの指や手のひらで粘土を形づくります(WebGPU のときだけ使えます)。": "Shape clay with a potter’s wheel, a rolling pin, a cutter, a stick and your fingers and palms in VR (WebGPU only).",
-  "盛り絵具の筆": "Impasto brush", "PCで盛り絵具で描く(厚く盛った絵の具)": "PC: paint impasto (thick paint)", "作品名": "Title", "作者名": "Artist",  "↺ リセット": "↺ Reset", "粘土・置いた物を消して、作業台・ろくろ・道具を最初の位置に並べ直し、視点も最初に戻します": "Removes the clay and placed things, sets the table, wheel and tools out afresh, and returns to the first view",  "選んだ物": "Selected", "物理・設定": "Physics & settings",  "釉薬の種類(乾燥後に塗る釉薬の模様・質感。焼くと現れます)": "Glaze type (the pattern and feel of the glaze, applied after drying; it shows once fired)",  "VRMファイルをドロップしてアバターにできます": "Drop a VRM file to wear it as your avatar", "ファイルはこのブラウザの中だけで開き、どこにも送信しません": "The file opens only inside this browser and is never sent anywhere", "ファイルを開く": "Open a file",  "🏺 ろくろ": "🏺 Wheel", "✋ 移動": "✋ Move", "𝕏 共有": "𝕏 Share", "📷 画像": "📷 Picture", "🎬 動画": "🎬 Video", "×展示": "× Exhibit",  "Xの投稿画面を開きます。書き出した画像や動画は、投稿画面に添付してください": "Opens the post page on X. Attach the picture or video you saved there.", "🔄 回転": "🔄 Spin", "⏸ 停止": "⏸ Stop",  "サイドバーを閉じる": "Close the sidebar",  "📸 いまのポーズをベイクして置物にする": "📸 Bake this pose into an object", "選んでいるアバターを、いまのポーズと表情のまま、glb を読み込んだ物と同じ「置く物」にします(動かせる・大きさを変えられる・粘土の作品にくっつけられる)。": "Turns the chosen avatar, in its pose and expression now, into a thing to place, like a loaded .glb (move it, resize it, attach it to your clay piece).",  "📸 猫をベイクして置物にする": "📸 Bake a cat into an object",  "💎 ガラス片": "💎 Glass cullet", "選んでいる色のガラス片を、乾いた粘土の上に出します。焼くと溶けて流れ、器ならガラスがたまります": "Puts glass cullet in the chosen colour on a dried piece. In the kiln it melts and runs, and pools in a bowl.",  "🧩 置物にする(glbオブジェクト化)": "🧩 Make it a thing to place (as a .glb object)",  "選んだ粘土": "Clay chosen", "粘土を消す": "Remove the clay", "置物にする": "Make it a thing", "選ぶのをやめる": "Unselect", "焼き上がった粘土を、glb を読み込んだ物と同じ「置く物」にします": "Turns the fired clay into a thing to place, like a loaded .glb",  "粘土を出す": "New clay", "粘土の山を置く": "Add a clay stock", "ろくろを置く": "Add a wheel", "作業台を置く": "Add a work table", "麺棒": "Rolling pin", "カッター": "Cutter", "へら(棒)": "Modelling stick", "指棒": "Finger stick", "コテ(なめらか)": "Rib (smoothing)", "トング": "Tongs", "🖼️ 展示": "🖼️ Exhibit", "部屋の反射を画像で書き出す": "Save the room reflection as a picture", "仕上げた粘土に映っている部屋は、three.js の RoomEnvironment(箱の部屋と照明でできた小さな空間)を、ぼかして環境マップにしたものです(matcap ではありません)。上のボタンで、その部屋を正距円筒の PNG(2048×1024)に書き出せます。": "The room the finished clay reflects is three.js’s RoomEnvironment (a small space of boxes and lights), blurred into an environment map (not a matcap). The button above saves that room as an equirectangular PNG (2048×1024).", "つや": "Gloss", "流れ縞": "Streaks", "貫入": "Crackle", "斑点": "Speckle", "マット": "Matt", "結晶": "Crystals", "窯変": "Kiln change", "📷 画像を書き出す": "📷 Save a picture", "🎬 動画を書き出す": "🎬 Save a video", "✖ 展示を終える": "✖ Leave the exhibition", "右": "Right", "左": "Left", "正面": "Front", "上": "Top", "X 軸に沿って右から見る": "Look along X, from the right", "−X 軸に沿って左から見る": "Look along −X, from the left", "Z 軸に沿って正面から見る": "Look along Z, from the front", "Y 軸に沿って上から見る": "Look along Y, from above", "🏺 ろくろに載せる": "🏺 On the wheel", "✋ 粘土移動モード": "✋ Clay-moving mode", "粘土はPCでも操作できますが、PCVR(そこそこの GPU)で遊ぶことを想定しています。": "The clay works on a PC too, but it is made for PC VR (with a reasonably good GPU).", "粘土をろくろに載せる": "Put the clay on the wheel", "粘土移動モード(M)": "Clay-moving mode (M)", "PC: 物や粘土をドラッグ中に F を押すと、ボタンを離しても持ったままになり、W A S D(Space / C)で一緒に移動できます(F かクリックで置く)。持っている間は Alt を押しながらマウスを動かすと自由に回せます(何も持っていないときに粘土や物の上で Alt + ドラッグすると、押した所を中心に視点が回ります(地面や空では回りません)。Shift + Alt + ドラッグか中ボタンのドラッグで視点が平行に動きます。右上の「右・左・正面・上」で軸に沿った向きから見られます)。Q / E で視線の軸のまわりに、Shift + Q / E で手前・奥へ傾けて回します(R は水平に 45°)。粘土移動モード(M)では、粘土をドラッグすると押さずに動かします。「粘土をろくろに載せる」は最後につかんだ粘土をろくろの真ん中に置きます(ろくろがなければ出します)。": "PC: while dragging a thing or clay, press F to keep holding it after you let go of the button; W A S D (Space / C) then carry it along (F or a click puts it down). While holding, move the mouse with Alt held to turn it freely (holding nothing, Alt + drag on clay or a thing turns the view round the point you pressed (not on the ground or the sky); Shift + Alt + drag or a middle-button drag slides the view; Right, Left, Front and Top at the top right look along the axes); Q / E turn it round the line of sight and Shift + Q / E tip it toward or away from you (R turns it 45° level). In clay-moving mode (M), dragging clay moves it instead of pressing it. “Put the clay on the wheel” sets the clay you last took hold of in the middle of the wheel (setting out a wheel if there is none).", "🔥 焼いた粘土を glb で書き出す": "🔥 Export the fired clay as .glb", "選んだ道具を空中に固定 / 解除": "Fix / unfix the selected tool in the air", "仕上げ": "Finishing", "乾かす": "Dry", "焼く": "Fire", "glb で書き出す": "Export .glb", "釉薬の筆": "Glaze brush", "釉薬の桶": "Glaze tub", "絵筆": "Paintbrush", "乾かすと形が固まります。乾いた粘土に釉薬の筆で塗るか、持ったまま釉薬の桶に浸けると釉薬がかかります(焼く前は白っぽく見えます)。釉薬は色のほかに種類(つや・流れ縞・貫入・斑点・マット・結晶・窯変)を選べ、焼くと模様や質感が出ます。焼いた後、読み込んだ glb の物を作品に触れさせて離すと、くっついて一緒の作品になります(持ち直すと外れます。展示と glb 書き出しにも入ります)。PC では glb の物を持ったまま Ctrl + ホイールで大きさを変えられます。「焼く」と釉薬の色が出て、つやのある透明な層がかかります。焼いた後は絵筆で細かく絵の具を塗れ、「金」で金属の光沢になります。色は上のボタンで選び、絵筆の太さは −/+ で変えます。物理演算がオフ(既定)のときは、手を離して宙に止まった道具も、そのまま粘土に当たります(回るろくろの粘土や、手に持った粘土を当てるとき)。": "Drying sets the shape. Brush glaze on dried clay with the glaze brush, or hold it and dip it in the glaze tub (unfired glaze looks pale). Besides its colour, pick a kind of glaze (gloss, streaks, crackle, speckle, matt, crystals, kiln change); its pattern and feel come out in the kiln. After firing, let go of an imported glb thing while it touches a piece to join it on (take it again to take it off; it goes into the exhibition and the glb export too). On a PC, Ctrl + wheel resizes a glb thing you are holding. Firing brings out the glaze colours under a glossy clear layer. After firing, paint fine detail with the paintbrush; Gold paints a metallic shine. Pick the colour with the buttons above and the paintbrush size with −/+. With physics off (the default), a tool you let go of stays in the air and still shapes clay (clay turning on the wheel, or clay you hold against it).", "トング: 先を粘土に当てて閉じると、その粘土をはさんで運べます。開くと離します。手では握りこぶしで持ち、親指を一度上げてから下ろすと閉じ、もう一度上げると開きます。コントローラではグリップで持ち、トリガーを引いている間閉じます。": "Tongs: close them with the tips on clay to pick that clay up and carry it; open them to let go. With hands, hold them in a fist, lift your thumb and lower it to close, lift it again to open. With controllers, hold them with the grip; they stay closed while you pull the trigger.", "ろくろの回転": "Wheel speed", "止める": "Stop", "コントローラで粘土を持っている間は、スティックを前後に倒すと遠ざけ・引き寄せ、左右で回せます。": "While a controller holds clay, push the stick forward or back to send it away or reel it in, and sideways to turn it.",
+  "盛り絵具の筆": "Impasto brush", "筆の形(平筆: 平らな面で広く、縁で細く。丸筆: 先がとがり、寝かせると毛筆の形)": "Brush shape (flat: broad on its flat side, thin edge-on; round: pointed, a calligraphy stroke when leaned)", "絵筆を平筆にする": "Flat paintbrush", "PC で描くとき、ペンなら筆圧で太さ、傾きで筆の傾き(丸筆は寝かせると毛筆の形)、ねじりで平筆の向きが変わり、筆が画面に表示されます。マウスは押している長さで太くなり、離すと細くなって抜けます。速く動かすと穂が後ろに引かれて、筆らしい線になります。VR 中も「PCにも映す」やカメラモードなら、PC の画面に映っている粘土に描けます(Shift を押しながらだと描きません)。": "On the PC, a pen sets the width by its pressure, the brush's lean by its tilt (a round brush leaned makes a calligraphy stroke) and a flat brush's turn by its twist, and the brush is shown on screen. With a mouse, the line widens the longer the button is held and thins to a point when let go. Moved quickly, the bristles drag behind for brush-like strokes. In VR, with Show on PC or camera mode, you can paint on the clay shown on the PC screen (not while holding Shift).", "盛り絵具の筆を平筆にする": "Flat impasto brush", "釉薬の筆を平筆にする": "Flat glaze brush", "PCで盛り絵具で描く(厚く盛った絵の具)": "PC: paint impasto (thick paint)", "作品名": "Title", "作者名": "Artist",  "↺ リセット": "↺ Reset", "粘土・置いた物を消して、作業台・ろくろ・道具を最初の位置に並べ直し、視点も最初に戻します": "Removes the clay and placed things, sets the table, wheel and tools out afresh, and returns to the first view",  "選んだ物": "Selected", "物理・設定": "Physics & settings",  "釉薬の種類(乾燥後に塗る釉薬の模様・質感。焼くと現れます)": "Glaze type (the pattern and feel of the glaze, applied after drying; it shows once fired)",  "VRMファイルをドロップしてアバターにできます": "Drop a VRM file to wear it as your avatar", "ファイルはこのブラウザの中だけで開き、どこにも送信しません": "The file opens only inside this browser and is never sent anywhere", "ファイルを開く": "Open a file",  "🏺 ろくろ": "🏺 Wheel", "✋ 移動": "✋ Move", "𝕏 共有": "𝕏 Share", "📷 画像": "📷 Picture", "🎬 動画": "🎬 Video", "×展示": "× Exhibit",  "Xの投稿画面を開きます。書き出した画像や動画は、投稿画面に添付してください": "Opens the post page on X. Attach the picture or video you saved there.", "🔄 回転": "🔄 Spin", "⏸ 停止": "⏸ Stop",  "サイドバーを閉じる": "Close the sidebar",  "📸 いまのポーズをベイクして置物にする": "📸 Bake this pose into an object", "選んでいるアバターを、いまのポーズと表情のまま、glb を読み込んだ物と同じ「置く物」にします(動かせる・大きさを変えられる・粘土の作品にくっつけられる)。": "Turns the chosen avatar, in its pose and expression now, into a thing to place, like a loaded .glb (move it, resize it, attach it to your clay piece).",  "📸 猫をベイクして置物にする": "📸 Bake a cat into an object",  "💎 ガラス片": "💎 Glass cullet", "選んでいる色のガラス片を、乾いた粘土の上に出します。焼くと溶けて流れ、器ならガラスがたまります": "Puts glass cullet in the chosen colour on a dried piece. In the kiln it melts and runs, and pools in a bowl.",  "🧩 置物にする(glbオブジェクト化)": "🧩 Make it a thing to place (as a .glb object)",  "選んだ粘土": "Clay chosen", "粘土を消す": "Remove the clay", "置物にする": "Make it a thing", "選ぶのをやめる": "Unselect", "焼き上がった粘土を、glb を読み込んだ物と同じ「置く物」にします": "Turns the fired clay into a thing to place, like a loaded .glb",  "粘土を出す": "New clay", "粘土の山を置く": "Add a clay stock", "ろくろを置く": "Add a wheel", "作業台を置く": "Add a work table", "麺棒": "Rolling pin", "カッター": "Cutter", "へら(棒)": "Modelling stick", "指棒": "Finger stick", "コテ(なめらか)": "Rib (smoothing)", "トング": "Tongs", "🖼️ 展示": "🖼️ Exhibit", "部屋の反射を画像で書き出す": "Save the room reflection as a picture", "仕上げた粘土に映っている部屋は、three.js の RoomEnvironment(箱の部屋と照明でできた小さな空間)を、ぼかして環境マップにしたものです(matcap ではありません)。上のボタンで、その部屋を正距円筒の PNG(2048×1024)に書き出せます。": "The room the finished clay reflects is three.js’s RoomEnvironment (a small space of boxes and lights), blurred into an environment map (not a matcap). The button above saves that room as an equirectangular PNG (2048×1024).", "つや": "Gloss", "流れ縞": "Streaks", "貫入": "Crackle", "斑点": "Speckle", "マット": "Matt", "結晶": "Crystals", "窯変": "Kiln change", "📷 画像を書き出す": "📷 Save a picture", "🎬 動画を書き出す": "🎬 Save a video", "✖ 展示を終える": "✖ Leave the exhibition", "右": "Right", "左": "Left", "正面": "Front", "上": "Top", "X 軸に沿って右から見る": "Look along X, from the right", "−X 軸に沿って左から見る": "Look along −X, from the left", "Z 軸に沿って正面から見る": "Look along Z, from the front", "Y 軸に沿って上から見る": "Look along Y, from above", "🏺 ろくろに載せる": "🏺 On the wheel", "✋ 粘土移動モード": "✋ Clay-moving mode", "粘土はPCでも操作できますが、PCVR(そこそこの GPU)で遊ぶことを想定しています。": "The clay works on a PC too, but it is made for PC VR (with a reasonably good GPU).", "粘土をろくろに載せる": "Put the clay on the wheel", "粘土移動モード(M)": "Clay-moving mode (M)", "PC: 物や粘土をドラッグ中に F を押すと、ボタンを離しても持ったままになり、W A S D(Space / C)で一緒に移動できます(F かクリックで置く)。持っている間は Alt を押しながらマウスを動かすと自由に回せます(何も持っていないときに粘土や物の上で Alt + ドラッグすると、押した所を中心に視点が回ります(地面や空では回りません)。Shift + Alt + ドラッグか Shift + 中ボタンのドラッグで視点が平行に動きます。何も押さずに中ボタン、または Ctrl + 左ボタンでドラッグすると、その場で視線の向きだけが変わります。右上の「右・左・正面・上」で軸に沿った向きから見られます)。Q / E で視線の軸のまわりに、Shift + Q / E で手前・奥へ傾けて回します(R は水平に 45°)。粘土移動モード(M)では、粘土をドラッグすると押さずに動かします。「粘土をろくろに載せる」は最後につかんだ粘土をろくろの真ん中に置きます(ろくろがなければ出します)。": "PC: while dragging a thing or clay, press F to keep holding it after you let go of the button; W A S D (Space / C) then carry it along (F or a click puts it down). While holding, move the mouse with Alt held to turn it freely (holding nothing, Alt + drag on clay or a thing turns the view round the point you pressed (not on the ground or the sky); Shift + Alt + drag or Shift + middle-button drag slides the view, and a middle drag with no keys held, or Ctrl + left drag, turns only where you look; Right, Left, Front and Top at the top right look along the axes); Q / E turn it round the line of sight and Shift + Q / E tip it toward or away from you (R turns it 45° level). In clay-moving mode (M), dragging clay moves it instead of pressing it. “Put the clay on the wheel” sets the clay you last took hold of in the middle of the wheel (setting out a wheel if there is none).", "🔥 焼いた粘土を glb で書き出す": "🔥 Export the fired clay as .glb", "選んだ道具を空中に固定 / 解除": "Fix / unfix the selected tool in the air", "仕上げ": "Finishing", "乾かす": "Dry", "焼く": "Fire", "glb で書き出す": "Export .glb", "釉薬の筆": "Glaze brush", "釉薬の桶": "Glaze tub", "絵筆": "Paintbrush", "乾かすと形が固まります。乾いた粘土に釉薬の筆で塗るか、持ったまま釉薬の桶に浸けると釉薬がかかります(焼く前は白っぽく見えます)。釉薬は色のほかに種類(つや・流れ縞・貫入・斑点・マット・結晶・窯変)を選べ、焼くと模様や質感が出ます。焼いた後、読み込んだ glb の物を作品に触れさせて離すと、くっついて一緒の作品になります(持ち直すと外れます。展示と glb 書き出しにも入ります)。PC では glb の物を持ったまま Ctrl + ホイールで大きさを変えられます。「焼く」と釉薬の色が出て、つやのある透明な層がかかります。焼いた後は絵筆で細かく絵の具を塗れ、「金」で金属の光沢になります。色は上のボタンで選び、絵筆の太さは −/+ で変えます。物理演算がオフ(既定)のときは、手を離して宙に止まった道具も、そのまま粘土に当たります(回るろくろの粘土や、手に持った粘土を当てるとき)。": "Drying sets the shape. Brush glaze on dried clay with the glaze brush, or hold it and dip it in the glaze tub (unfired glaze looks pale). Besides its colour, pick a kind of glaze (gloss, streaks, crackle, speckle, matt, crystals, kiln change); its pattern and feel come out in the kiln. After firing, let go of an imported glb thing while it touches a piece to join it on (take it again to take it off; it goes into the exhibition and the glb export too). On a PC, Ctrl + wheel resizes a glb thing you are holding. Firing brings out the glaze colours under a glossy clear layer. After firing, paint fine detail with the paintbrush; Gold paints a metallic shine. Pick the colour with the buttons above and the paintbrush size with −/+. With physics off (the default), a tool you let go of stays in the air and still shapes clay (clay turning on the wheel, or clay you hold against it).", "トング: 先を粘土に当てて閉じると、その粘土をはさんで運べます。開くと離します。手では握りこぶしで持ち、親指を一度上げてから下ろすと閉じ、もう一度上げると開きます。コントローラではグリップで持ち、トリガーを引いている間閉じます。": "Tongs: close them with the tips on clay to pick that clay up and carry it; open them to let go. With hands, hold them in a fist, lift your thumb and lower it to close, lift it again to open. With controllers, hold them with the grip; they stay closed while you pull the trigger.", "ろくろの回転": "Wheel speed", "止める": "Stop", "コントローラで粘土を持っている間は、スティックを前後に倒すと遠ざけ・引き寄せ、左右で回せます。": "While a controller holds clay, push the stick forward or back to send it away or reel it in, and sideways to turn it.",
   "体積を保つ": "Keep the volume", "変形した所だけ作り直す(高速)": "Remake only the changed part (faster)", "オフにすると、毎フレーム粘土全体の表面を作り直す以前の方法に戻ります": "Off: the whole surface is made again every frame, as before", "VR: ハンドトラッキングの指で粘土をさわる": "VR: tracked hands and fingers shape the clay", "VR: コントローラの先で粘土をさわる": "VR: controller tips shape the clay", "粘土の重力(離すと落ちる)": "Clay gravity (falls when let go)", "粘土を全部消す": "Remove all clay", "粘土 0個": "Clay 0",
   "VR: 指先・指の腹・手のひら・コントローラで押すと、押しのけた分の粘土がまわりへ逃げて形が変わります(体積はほぼ一定に保たれます)。握りこぶし(コントローラはレーザーを粘土に当ててグリップ)で粘土を持ち上げられ、ほかの粘土に押し当てて離すとくっつきます。カッターで切り離すと、カッターを離したあと別々の塊になります。麺棒を持って押し付けて転がすと平らに伸び、ろくろの上の粘土は回転と一緒に回ります。「粘土の山」をつかむと(台は移動、山からは)新しい粘土をいくらでも取り出せます。「指棒」は指の代わりに持って押し当てる丸い棒です。表面をなめらかにするのは「コテ」だけで、当てて滑らせるとその所の凹凸がならされます。アバターを着ていると、指の当たり判定はアバターの手のメッシュの形から自動で作られます。粘土は目の前に出て、離した場所にとどまります(ろくろの上で離すと一緒に回ります)。道具は粘土に少しずつしか沈み込みません。": "VR: press with fingertips, finger pads, palms or a controller and the clay you push aside flows round it (the volume stays nearly the same). Make a fist (on a controller: point the laser at the clay and grip) to lift clay; press it onto other clay and let go to join them. Cut through with the cutter and, once the cutter is away, the parts become separate lumps. Press and roll the rolling pin to flatten clay; clay on the wheel turns with it. Take hold of the clay stock's pile to pull out new clay as often as you like (take the stand to move it). The finger stick is a rounded rod to hold and press with, in place of fingers. Only the rib smooths: slide it along the clay to even out the surface. While you wear an avatar, the fingers' collision is made automatically from the shape of the avatar's hand mesh. New clay appears in front of you and stays where you let go of it (let go on the wheel and it turns with it). Tools sink into clay only gradually.",
   "PC: 粘土の上をドラッグすると指で押します(ドラッグ中のホイールで押し込む深さ)。Shift を押しながらドラッグすると粘土を動かします。麺棒やカッターは、ふつうの物と同じようにドラッグで動かして粘土に当てます。": "PC: drag on the clay to press it with a finger (the wheel while dragging sets how deep). Shift + drag moves the clay. Drag the rolling pin or the cutter like any other thing and bring it against the clay." });
@@ -644,8 +669,15 @@ if (GPU.want) {
     const core = ad.features.has('core-features-and-limits');
     GPU.vendor = String(ad.info?.vendor || '').toLowerCase();
     diag('adapter', [ad.info?.vendor, ad.info?.architecture, ad.info?.device, ad.info?.description].filter(Boolean).join(' | ') || '?', 'xrCompatible:' + GPU.xr, 'core:' + core, 'fallback:' + !!ad.isFallbackAdapter, 'features:' + ad.features.size);
-    const device = await ad.requestDevice({ requiredFeatures:[...ad.features] });
+    // Ask for the adapter's own limits: without them WebGPU gives the small defaults (8192px textures, 256 array
+    // layers, 128MB storage bindings), and a large avatar (many blend shapes, big textures or meshes) then fails
+    // validation and draws nothing, though it loaded. If the device can't be made with them, fall back to the defaults.
+    const lims = {}; for (const k in ad.limits) { const v = ad.limits[k]; if (typeof v === 'number') lims[k] = v; }
+    let device;
+    try { device = await ad.requestDevice({ requiredFeatures:[...ad.features], requiredLimits:lims }); diag('device limits: adapter', 'tex2D:' + lims.maxTextureDimension2D, 'layers:' + lims.maxTextureArrayLayers, 'storage:' + lims.maxStorageBufferBindingSize); }
+    catch (e) { diag('W device limits refused, using defaults', String(e?.message || e)); device = await ad.requestDevice({ requiredFeatures:[...ad.features] }); }
     device.lost.then(i => { diag('E device lost', String(i.reason), String(i.message)); });
+    device.addEventListener('uncapturederror', ev => { diag('E gpu', String(ev.error?.message || ev.error).slice(0, 300)); });
     // (how many GPU objects are made: in a steady scene this should stay near zero; see gpuBorrow)
     GPU.made = { pipelines:0, buffers:0, bindGroups:0, textures:0 };
     for (const [k, f] of [['pipelines', 'createRenderPipeline'], ['buffers', 'createBuffer'], ['bindGroups', 'createBindGroup'], ['textures', 'createTexture']]) { const o = device[f].bind(device); device[f] = (...a) => { GPU.made[k]++; if (GPU.cap && k === 'pipelines') { const l = String(a[0]?.label || '?'); GPU.cap.labels.set(l, (GPU.cap.labels.get(l) || 0) + 1); } return o(...a); }; }
@@ -2178,7 +2210,7 @@ function showCursor(st, obj, lx, ly, z){
 }
 function flashBtn(b){ b.flash = performance.now(); }
 function updatePoke(){
-  let changed = false;
+  let changed = false, clicked = false;
   for (const st of inputs) {
     let hv = null;
     if (st.src && st.isHand && !isCtrl(st) && panel.visible && uiOpen('panel') && st.grab?.type !== 'panel' && st.grab?.type !== 'pad') {
@@ -2208,7 +2240,7 @@ function updatePoke(){
           if (z < PRESS_Z && z > -0.05) setSliderFromLocal(btn, l.x);
           st.pokeZ = 1; st.pokeLatch = false;
         } else if (btn && !st.pokeLatch && st.pokeZ > PRESS_Z && z <= PRESS_Z && z > -0.05) {
-          st.pokeLatch = true; st.pokeHold = true; btn.click(l.x); changed = true; flashBtn(btn);
+          st.pokeLatch = true; st.pokeHold = true; btn.click(l.x); changed = true; clicked = true; flashBtn(btn);
           try { st.src.gamepad?.hapticActuators?.[0]?.pulse?.(0.4, 30); } catch(e){}
         }
         if (btn?.type !== 'slider') { if (!btn || z > PRESS_Z + 0.025) st.pokeLatch = false; st.pokeZ = btn ? z : 1; }
@@ -2221,7 +2253,8 @@ function updatePoke(){
     if (hv !== st.pokeHover) { st.pokeHover = hv; changed = true; }
   }
   for (const st of inputs) if (!st.cursorUsed) st.cursor.visible = false;
-  if (changed || panelBtns.some(b => b.flash && performance.now() - b.flash < 250)) redrawPanel();
+  if (clicked) redrawPanel();
+  else if (changed || panelBtns.some(b => (b.flash && performance.now() - b.flash < 250) || b._fl)) redrawHover();
 }
 
 /* ---------- mirror in front of you ---------- */
@@ -2310,7 +2343,7 @@ function updateInputVisuals(){
     st.box.visible = !!st.src && isCtrl(st) && !st.isHand && !wear;
     const hit = (st.src && isCtrl(st)) ? rayPanel(st) : null;
     const hv = isCtrl(st) ? (hit?.btn || null) : st.pokeHover;
-    if (hv !== st.hover) { st.hover = hv; redrawPanel(); }
+    if (hv !== st.hover) { st.hover = hv; redrawHover(); }
     if (st.isHand && !hv) st.pokeLv = 0;
     st.line.visible = !!st.src && isCtrl(st);
     if (st.src && isCtrl(st)) { const u = rayUI(st); if (u?.bar) barHot.add(u.bobj); if (u && !hit) { st.line.scale.z = u.distance; st.line.material.opacity = 0.7; } }
@@ -2584,48 +2617,71 @@ function setAnim(a){
 }
 
 /* ================================================================
-   SANDBOX: objects with physics (cannon-es) + scenery
+   SANDBOX: objects with physics (Rapier) + scenery
    ================================================================ */
 const G_OBJ = 1, G_GROUND = 2, G_AV = 4, G_HAND = 8;
 const SB_MAX = 1000;
 const SB_SMAX = 20;   // (largest size for things you resize: 20 times)
-const world = new CANNON.World({ gravity: new CANNON.Vec3(0, -9.82, 0), allowSleep: true });
-world.broadphase = new CANNON.SAPBroadphase(world);
-world.solver.iterations = 10;
-/* RAPIER: the physics is computed by Rapier (WebAssembly, several times faster than cannon-es), on this page. The
-   cannon-es bodies stay what the rest of the code reads and writes; each frame they are synced with Rapier's:
+/* PHYSICS: Rapier (WebAssembly), on this page. The rest of the code reads and writes small body records (PBody below:
+   position, turn, velocity, shapes, mass, type, collision groups, a 'collide' listener); each frame they are synced
+   with Rapier's bodies:
    - what the code changed since the last sync (moved, thrown, woken; a new shape, mass, type or listener) goes in;
      kinematic bodies (hands, avatar balls, cats, held things) go in every frame;
    - after the step every moving dynamic body is copied back, and 'collide' events are raised on the bodies that
      listen for them (sounds, startled cats).
-   If Rapier cannot be loaded, cannon-es runs as before. Switch under Debug.
+   Rapier is loaded from the CDN when the page starts; until it is there, nothing moves.
    (A Web Worker was tried first: it could not start on the artifact page.) */
-const RAPIER_URL = 'https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.14.0/+esm';
-const PHW = { kin:[], want:true, on:false, loading:false, R:null, world:null, eq:null, byId:new Map(), next:1, rm:[], map:new Map(), colBody:new Map(), fail:'', awake:0, g:'' };
-try { PHW.want = localStorage.getItem('vrmtpl.rapier') !== '0'; } catch (e) {}
-{
-  const a0 = world.addBody.bind(world), r0 = world.removeBody.bind(world);
-  world.addBody = b => { a0(b); if (b._wid == null) b._wid = PHW.next++; PHW.byId.set(b._wid, b); b._wNew = true; b._wS = null; };
-  world.removeBody = b => { r0(b); if (b._wid != null && PHW.byId.delete(b._wid)) PHW.rm.push(b._wid); };
+const PB = { DYNAMIC:1, STATIC:2, KINEMATIC:4 };
+let _pbId = 1;
+// shapes, in the body's own frame (a cylinder runs along Y, as in three.js; a plane faces its local +Z)
+const shapeBox = (hx, hy, hz) => ({ t:'box', h:new V(hx, hy, hz) });
+const shapeBall = r => ({ t:'ball', r });
+const shapeCyl = (rt, rb, h, seg = 16) => ({ t:'cyl', rt, rb, h, seg });
+const shapePlane = () => ({ t:'plane' });
+class PBody {
+  constructor(o = {}){
+    this.id = _pbId++; this.type = o.type ?? PB.DYNAMIC; this.mass = o.mass ?? 1;
+    this.linearDamping = o.linearDamping ?? 0.01; this.angularDamping = o.angularDamping ?? 0.01;   // (share of the speed lost per second)
+    this.allowSleep = o.allowSleep ?? true;
+    this.collisionFilterGroup = o.collisionFilterGroup ?? 1; this.collisionFilterMask = o.collisionFilterMask ?? 0xffff;
+    this.position = new V(); this.quaternion = new Q(); this.velocity = new V(); this.angularVelocity = new V();
+    this.shapes = []; this.shapeOffsets = []; this.shapeOrientations = []; this.sleepState = 0; this._listeners = {};
+    if (o.shape) this.addShape(o.shape);
+  }
+  addShape(s, off, ori){ this.shapes.push(s); this.shapeOffsets.push(off ? new V(off.x, off.y, off.z) : new V()); this.shapeOrientations.push(ori ? new Q(ori.x, ori.y, ori.z, ori.w) : new Q()); return this; }
+  clearShapes(){ this.shapes.length = 0; this.shapeOffsets.length = 0; this.shapeOrientations.length = 0; }
+  wakeUp(){ this.sleepState = 0; }
+  applyImpulse(j){ if (this.type !== PB.DYNAMIC) return; const m = Math.max(this.mass, 1e-3); this.velocity.x += j.x/m; this.velocity.y += j.y/m; this.velocity.z += j.z/m; this.wakeUp(); }
+  addEventListener(type, fn){ (this._listeners[type] ??= []).push(fn); }
+  dispatchEvent(e){ for (const fn of this._listeners[e.type] ?? []) fn(e); }
 }
+const world = {
+  gravity:new V(0, -9.82, 0), bodies:[],
+  addBody(b){ if (this.bodies.includes(b)) return; this.bodies.push(b); PHW.byId.set(b.id, b); b._wNew = true; b._wS = null; },
+  removeBody(b){ const i = this.bodies.indexOf(b); if (i < 0) return; this.bodies.splice(i, 1); if (PHW.byId.delete(b.id)) PHW.rm.push(b.id); },
+};
+const RAPIER_URL = 'https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.14.0/+esm';
+const PHW = { kin:[], on:false, loading:false, R:null, world:null, eq:null, byId:new Map(), rm:[], map:new Map(), colBody:new Map(), fail:'', awake:0, g:'', tries:0 };
 async function pwStart(){
-  if (PHW.on || PHW.loading || !PHW.want) return;
-  PHW.loading = true; pwUI();
+  if (PHW.on || PHW.loading) return;
+  PHW.loading = true; PHW.tries++; pwUI();
   try {
     const m = await import(RAPIER_URL), R = m.default ?? m;
     await R.init();
     PHW.R = R; PHW.world = new R.World({ x:world.gravity.x, y:world.gravity.y, z:world.gravity.z }); PHW.eq = new R.EventQueue(true);
     PHW.map.clear(); PHW.colBody.clear(); PHW.rm.length = 0; PHW.g = '';
     for (const b of PHW.byId.values()) { b._wNew = true; b._wS = null; }
-    PHW.fail = ''; PHW.on = PHW.want;
+    PHW.fail = ''; PHW.on = true;
   } catch (e) { PHW.fail = String(e?.message || e).slice(0, 120); console.warn('rapier:', e); }
   PHW.loading = false; pwUI();
+  if (!PHW.on && PHW.tries < 4) setTimeout(pwStart, 1500*PHW.tries);   // (the CDN did not answer: try again a few times)
 }
 function pwStop(){ PHW.on = false; try { PHW.world?.free?.(); PHW.eq?.free?.(); } catch (e) {} PHW.world = null; PHW.eq = null; PHW.map.clear(); PHW.colBody.clear(); pwUI(); }
 function pwUI(){
   const el = $('#physwstat'); if (!el) return;
   el.textContent = PHW.on ? t('物理演算: Rapier で計算中', 'Physics: Rapier') : PHW.loading ? t('物理演算: Rapier を読み込み中…', 'Physics: loading Rapier…')
-    : t('物理演算: cannon-es で計算中', 'Physics: cannon-es') + (PHW.fail ? t('(Rapier を使えませんでした: ', ' (Rapier could not be used: ') + PHW.fail + ')' : '');
+    : t('物理演算: 止まっています', 'Physics: stopped') + (PHW.fail ? t('(Rapier を読み込めませんでした: ', ' (Rapier could not be loaded: ') + PHW.fail + ')' : '');
+  el.className = 'status num' + (PHW.on ? ' ok' : PHW.loading ? '' : ' ng');
 }
 const pwProps = b => [b.type, b.mass, b.linearDamping, b.angularDamping, b.collisionFilterGroup, b.collisionFilterMask, b.allowSleep ? 1 : 0, b._rest ?? SB.rest, b._fric ?? SB.fric];
 const pwListens = b => !!b._listeners?.collide?.length;
@@ -2634,7 +2690,7 @@ function pwState(b, a, i){
   a[i] = p.x; a[i + 1] = p.y; a[i + 2] = p.z; a[i + 3] = q.x; a[i + 4] = q.y; a[i + 5] = q.z; a[i + 6] = q.w;
   a[i + 7] = v.x; a[i + 8] = v.y; a[i + 9] = v.z; a[i + 10] = w.x; a[i + 11] = w.y; a[i + 12] = w.z; a[i + 13] = b.sleepState;
 }
-const _pwT = new Float64Array(14), _pwOne = new CANNON.Vec3(1, 1, 1);
+const _pwT = new Float64Array(14), _pwQ = new Q(), _pwA = new V();
 // has the code changed this body since the last sync?
 function pwDirty(b){
   if (!b._wS) return true;
@@ -2642,10 +2698,12 @@ function pwDirty(b){
   return false;
 }
 function pwSnap(b){ pwState(b, b._wS || (b._wS = new Float64Array(14)), 0); }
-const rpxDamp = d => -Math.log(1 - Math.min(Math.max(d, 0), 0.99));   // cannon's damping (share lost per second) as Rapier's
-// (re)make the Rapier body for a cannon body: its shapes, mass, type, damping, collision groups and listener
+const rpxDamp = d => -Math.log(1 - Math.min(Math.max(d, 0), 0.99));   // damping as a share lost per second, as Rapier's rate
+// a cylinder whose ends differ: the hull of its two rings
+const cylPts = s => { const n = Math.max(6, s.seg | 0), a = new Float32Array(n*6); for (let i = 0; i < n; i++) { const t_ = i/n*Math.PI*2, c = Math.cos(t_), sn = Math.sin(t_); a.set([c*s.rt, s.h/2, sn*s.rt, c*s.rb, -s.h/2, sn*s.rb], i*6); } return a; };
+// (re)make the Rapier body for a body record: its shapes, mass, type, damping, collision groups and listener
 function rpxBuild(b, e){
-  const R = PHW.R, W = PHW.world, B = CANNON.Body;
+  const R = PHW.R, W = PHW.world, B = PB;
   if (e) { for (const c of e.cols) PHW.colBody.delete(c.handle); W.removeRigidBody(e.rb); }
   const p = b.position, q = b.quaternion;
   const desc = (b.type === B.DYNAMIC ? R.RigidBodyDesc.dynamic() : b.type === B.KINEMATIC ? R.RigidBodyDesc.kinematicPositionBased() : R.RigidBodyDesc.fixed())
@@ -2656,16 +2714,15 @@ function rpxBuild(b, e){
   const listen = pwListens(b), groups = (((b.collisionFilterGroup & 0xffff) << 16) | (b.collisionFilterMask & 0xffff)) >>> 0;
   const parts = b.shapes.map((s, i) => {
     let cd = null, vol = 1e-6;
-    if (s instanceof CANNON.Box) { const h = s.halfExtents; cd = R.ColliderDesc.cuboid(h.x, h.y, h.z); vol = 8*h.x*h.y*h.z; }
-    else if (s instanceof CANNON.Sphere) { cd = R.ColliderDesc.ball(s.radius); vol = 4.19*s.radius**3; }
-    else if (s instanceof CANNON.Plane) { cd = R.ColliderDesc.cuboid(1000, 1000, 0.5).setTranslation(0, 0, -0.5); }   // (the floor: a thick slab under the plane, whose normal is local +Z)
-    else if (s.vertices) {   // cylinders and other convex shapes
-      const pts = new Float32Array(s.vertices.length*3); s.vertices.forEach((v, k) => { pts[k*3] = v.x; pts[k*3 + 1] = v.y; pts[k*3 + 2] = v.z; });
-      cd = R.ColliderDesc.convexHull(pts) || R.ColliderDesc.ball(s.boundingSphereRadius || 0.05);
-      const lb = new CANNON.Vec3(), ub = new CANNON.Vec3(); try { s.calculateLocalAABB(lb, ub); vol = 0.6*(ub.x - lb.x)*(ub.y - lb.y)*(ub.z - lb.z); } catch (x) { vol = 1e-3; }
+    if (s.t === 'box') { const h = s.h; cd = R.ColliderDesc.cuboid(h.x, h.y, h.z); vol = 8*h.x*h.y*h.z; }
+    else if (s.t === 'ball') { cd = R.ColliderDesc.ball(s.r); vol = 4.19*s.r**3; }
+    else if (s.t === 'plane') { cd = R.ColliderDesc.cuboid(1000, 1000, 0.5).setTranslation(0, 0, -0.5); }   // (the floor: a thick slab under the plane, whose normal is local +Z)
+    else if (s.t === 'cyl') {
+      cd = Math.abs(s.rt - s.rb) < 1e-6 ? R.ColliderDesc.cylinder(s.h/2, s.rt) : (R.ColliderDesc.convexHull(cylPts(s)) || R.ColliderDesc.ball(Math.max(s.rt, s.rb, s.h/2)));
+      vol = Math.PI*((s.rt + s.rb)/2)**2*s.h;
     }
     if (!cd) return null;
-    if (!(s instanceof CANNON.Plane)) { const o = b.shapeOffsets[i], r = b.shapeOrientations[i]; cd.setTranslation(o.x, o.y, o.z).setRotation({ x:r.x, y:r.y, z:r.z, w:r.w }); }
+    if (s.t !== 'plane') { const o = b.shapeOffsets[i], r = b.shapeOrientations[i]; cd.setTranslation(o.x, o.y, o.z).setRotation({ x:r.x, y:r.y, z:r.z, w:r.w }); }
     else { const r = b.shapeOrientations[i]; cd.setRotation({ x:r.x, y:r.y, z:r.z, w:r.w }); }
     return { cd, vol:Math.max(vol, 1e-6) };
   }).filter(Boolean);
@@ -2682,38 +2739,30 @@ const _rq = { x:0, y:0, z:0, w:1 }, _rv = { x:0, y:0, z:0 };
 function rpxPush(b, e){
   const rb = e.rb, p = b.position, q = b.quaternion;
   _rv.x = p.x; _rv.y = p.y; _rv.z = p.z; _rq.x = q.x; _rq.y = q.y; _rq.z = q.z; _rq.w = q.w;
-  if (b.type === CANNON.Body.KINEMATIC) {   // (moved there over the frame's substeps)
+  if (b.type === PB.KINEMATIC) {   // (moved there over the frame's substeps)
     const p0 = rb.translation(), q0 = rb.rotation();
     PHW.kin.push({ rb, p0:new V(p0.x, p0.y, p0.z), q0:new Q(q0.x, q0.y, q0.z, q0.w), p1:new V(p.x, p.y, p.z), q1:new Q(q.x, q.y, q.z, q.w) });
     return;
   }
   rb.setTranslation(_rv, false); rb.setRotation(_rq, false);
-  if (b.type === CANNON.Body.DYNAMIC) {
+  if (b.type === PB.DYNAMIC) {
     const v = b.velocity, w = b.angularVelocity; rb.setLinvel({ x:v.x, y:v.y, z:v.z }, false); rb.setAngvel({ x:w.x, y:w.y, z:w.z }, false);
     if (b.sleepState === 2) rb.sleep(); else rb.wakeUp();
     e.slept = false;
   }
 }
-// one frame of physics: Rapier if it is running, otherwise cannon-es here
+// one frame of physics (nothing moves until Rapier is there)
 function physStep(h){
-  if (!PHW.on) {
-    let awake = 0; for (const o of objs) if (!o.pinned && !o.held && o.body.sleepState !== 2) awake++;
-    PHW.awake = awake;
-    const sub = awake > 100 ? 1/60 : 1/90;
-    world.solver.iterations = awake > 120 ? 6 : awake > 40 ? 8 : 10;
-    const n = Math.max(1, Math.ceil(h/sub - 0.01)), hs = h/n;
-    for (let i = 0; i < n; i++) world.step(hs);
-    return;
-  }
-  const W = PHW.world, B = CANNON.Body;
+  if (!PHW.on) { PHW.awake = 0; return; }
+  const W = PHW.world, B = PB;
   try {
     for (const id of PHW.rm.splice(0)) { const e = PHW.map.get(id); if (e) { for (const c of e.cols) PHW.colBody.delete(c.handle); W.removeRigidBody(e.rb); PHW.map.delete(id); } }
     const g = world.gravity, gk = g.x + ',' + g.y + ',' + g.z; if (gk !== PHW.g) { W.gravity = { x:g.x, y:g.y, z:g.z }; PHW.g = gk; }
     for (const [id, b] of PHW.byId) {
-      // kinematic bodies move by their velocity (as cannon's step did), and Rapier is told where they end up
+      // kinematic bodies move by their velocity, and Rapier is told where they end up
       if (b.type === B.KINEMATIC) {
         const v = b.velocity; b.position.x += v.x*h; b.position.y += v.y*h; b.position.z += v.z*h;
-        const w = b.angularVelocity; if (w.x || w.y || w.z) { b.quaternion.integrate(w, h, _pwOne, b.quaternion); b.quaternion.normalize(); }
+        const w = b.angularVelocity, wl = w.length(); if (wl > 1e-9) { b.quaternion.premultiply(_pwQ.setFromAxisAngle(_pwA.copy(w).divideScalar(wl), wl*h)).normalize(); }
       }
       let e = PHW.map.get(id), fresh = false;
       if (!e || b._wNew || e.shp.length !== b.shapes.length || b.shapes.some((s, i) => s !== e.shp[i]) || pwProps(b).some((x, i) => x !== e.p[i]) || (!e.L && pwListens(b))) {
@@ -2742,14 +2791,14 @@ function physStep(h){
       e.slept = sl;
       const p = rb.translation(), q = rb.rotation(), v = rb.linvel(), w = rb.angvel();
       b.position.set(p.x, p.y, p.z); b.quaternion.set(q.x, q.y, q.z, q.w); b.velocity.set(v.x, v.y, v.z); b.angularVelocity.set(w.x, w.y, w.z);
-      b.sleepState = sl ? 2 : 0; b.aabbNeedsUpdate = true;
+      b.sleepState = sl ? 2 : 0;
       pwSnap(b);
     }
     PHW.awake = awake;
     PHW.eq.drainCollisionEvents((h1, h2, started) => {
       if (!started) return;
       const a = PHW.colBody.get(h1), o = PHW.colBody.get(h2); if (!a || !o || a === o) return;
-      const ea = PHW.map.get(a._wid), eo = PHW.map.get(o._wid), va = ea?.pv ?? _rv0, vo = eo?.pv ?? _rv0;
+      const ea = PHW.map.get(a.id), eo = PHW.map.get(o.id), va = ea?.pv ?? _rv0, vo = eo?.pv ?? _rv0;
       const v = Math.hypot(va.x - vo.x, va.y - vo.y, va.z - vo.z), ev = { getImpactVelocityAlongNormal:() => v };
       if (pwListens(a)) a.dispatchEvent({ type:'collide', body:o, contact:ev });
       if (pwListens(o)) o.dispatchEvent({ type:'collide', body:a, contact:ev });
@@ -2757,16 +2806,12 @@ function physStep(h){
   } catch (err) {
     PHW.kin.length = 0; console.error('rapier', err); PHW.fail = String(err?.message || err).slice(0, 120); pwStop();
     for (const b of PHW.byId.values()) if (b.type === B.KINEMATIC) b.velocity.set(0, 0, 0);
+    if (PHW.tries < 4) setTimeout(pwStart, 500);   // (a fresh Rapier world, made again from the body records)
   }
 }
 const _rv0 = { x:0, y:0, z:0 };
-const matStd = new CANNON.Material('std');
-world.defaultContactMaterial.friction = 0.6; world.defaultContactMaterial.restitution = 0.1;
-world.addContactMaterial(new CANNON.ContactMaterial(matStd, matStd, { friction:0.6, restitution:0.1 }));
-const groundBody = new CANNON.Body({ type:CANNON.Body.STATIC, shape:new CANNON.Plane(), material:matStd, collisionFilterGroup:G_GROUND, collisionFilterMask:G_OBJ });
-groundBody.quaternion.setFromEuler(-Math.PI/2, 0, 0); groundBody.position.y = 0; world.addBody(groundBody);   // (the floor)
-// cannon-es cylinders run along Y (like three.js); older builds ran along Z. Check once and turn them if needed.
-const CYL_Q = (() => { const c = new CANNON.Cylinder(1, 1, 2, 8); const ok = c.vertices.every(v => Math.abs(Math.abs(v.y) - 1) < 1e-3); const q = new CANNON.Quaternion(); if (!ok) q.setFromEuler(-Math.PI/2, 0, 0); return q; })();
+const groundBody = new PBody({ type:PB.STATIC, shape:shapePlane(), collisionFilterGroup:G_GROUND, collisionFilterMask:G_OBJ });
+groundBody.quaternion.setFromEuler(new THREE.Euler(-Math.PI/2, 0, 0)); groundBody.position.y = 0; world.addBody(groundBody);   // (the floor)
 
 const SB = { batch:1, rest:0.1, fric:0.6, phys:false, grav:'earth', av:true, hands:true, shadow:true, scene:'studio', sel:null, colorI:0 };
 const GRAV = { earth:[-9.82, t('地球','Earth')], moon:[-1.62, t('月','Moon')], zero:[0, t('無重力','Zero G')] };
@@ -2842,9 +2887,10 @@ const SB_KINDS = {
             mats:() => [new THREE.MeshStandardMaterial({ color:0xc9ced6, roughness:0.3, metalness:0.85 })],
             extra:(o, s) => clayTongMeshes(o, s) },
   // finishing: a big soft brush for glaze, a fine brush for paint (and gold), a tub of glaze to dip in
-  cglaze: { jp:t('釉薬の筆','Glaze brush'), ic:'🖌️', mass:0.04, color:0xffffff, clayLay:[0, 0, Math.PI/2], rayPad:0.016, grabPad:0.04, grabSpan:[-0.08, 0.04],
-            parts:[{ t:'cyl', rt:0.005, rb:0.0065, h:0.17, seg:12 }, { t:'sphere', r:0.011, pos:[0, 0.094, 0], mat:1 }], clayTool:[],
-            mats:() => [new THREE.MeshStandardMaterial({ map:TEX.wood, color:0xe8c89a, roughness:0.75 }), new THREE.MeshStandardMaterial({ color:0xf0ece4, roughness:0.5 })] },
+  cglaze: { jp:t('釉薬の筆','Glaze brush'), ic:'🖌️', mass:0.04, color:0xffffff, clayLay:[0, 0, Math.PI/2], hidePart:true, rayPad:0.016, grabPad:0.04, grabSpan:[-0.08, 0.04],
+            parts:[{ t:'cyl', rt:0.003, rb:0.0045, h:0.16, seg:12 }, { t:'sphere', r:0.0022, pos:[0, 0.0822, 0], mat:1 }], clayTool:[],
+            mats:() => [new THREE.MeshStandardMaterial({ map:TEX.wood, color:0xe8c89a, roughness:0.75 }), new THREE.MeshStandardMaterial({ color:0xf0ece4, roughness:0.5 })],
+            extra:(o, s) => { o.brushParts = null; o.brushS = s; clayBrushShape(o); const B = o.brushParts; return [B.handle, B.fer, B.hair, B.tip]; } },
   cbrush: { jp:t('絵筆','Paintbrush'), ic:'🖌️', mass:0.02, color:0xffffff, clayLay:[0, 0, Math.PI/2], hidePart:true, rayPad:0.016, grabPad:0.04, grabSpan:[-0.08, 0.04],
             parts:[{ t:'cyl', rt:0.003, rb:0.0045, h:0.16, seg:12 }, { t:'sphere', r:0.0022, pos:[0, 0.0822, 0], mat:1 }], clayTool:[],
             mats:() => [new THREE.MeshStandardMaterial({ color:0x2b2b33, roughness:0.4 }), new THREE.MeshStandardMaterial({ color:0xf0ece4, roughness:0.62 })],
@@ -2880,8 +2926,8 @@ const REST_STEPS = [[0, t('なし', 'none')], [0.1, t('弱', 'low')], [0.3, t('�
 const FRIC_STEPS = [[0.1, t('つるつる', 'slippery')], [0.3, t('小', 'low')], [0.6, t('中', 'mid')], [1.0, t('大', 'high')]];
 const stepName = (L, v) => (L.find(x => Math.abs(x[0] - v) < 1e-6) ?? [0, v.toFixed(2)])[1];
 const nextStep = (L, v) => L[(L.findIndex(x => Math.abs(x[0] - v) < 1e-6) + 1) % L.length][0];
-function setRestAll(v){ SB.rest = v; world.defaultContactMaterial.restitution = v; for (const cm of world.contactmaterials) cm.restitution = v; const el = $('#sbrest'); if (el) el.value = String(v); sbUI(); }
-function setFricAll(v){ SB.fric = v; world.defaultContactMaterial.friction = v; for (const cm of world.contactmaterials) cm.friction = v; const el = $('#sbfric'); if (el) el.value = String(v); sbUI(); }
+function setRestAll(v){ SB.rest = v; const el = $('#sbrest'); if (el) el.value = String(v); sbUI(); }
+function setFricAll(v){ SB.fric = v; const el = $('#sbfric'); if (el) el.value = String(v); sbUI(); }
 // the selected thing: own value, cycling through the steps and back to "same as everything"
 function inspRest(){ const o = SB.sel; if (!o) return; const L = REST_STEPS.map(x => x[0]); const i = o.rest === undefined ? -1 : L.indexOf(o.rest); o.rest = i + 1 >= L.length ? undefined : L[i + 1]; o.body._rest = o.rest; o.body.wakeUp(); sbUI(); }
 function inspFric(){ const o = SB.sel; if (!o) return; const L = FRIC_STEPS.map(x => x[0]); const i = o.fric === undefined ? -1 : L.indexOf(o.fric); o.fric = i + 1 >= L.length ? undefined : L[i + 1]; o.body._fric = o.fric; o.body.wakeUp(); sbUI(); }
@@ -2891,7 +2937,7 @@ const objs = [];
 function partHalfY(K){ let lo = 0; for (const p of K.parts) { const y = p.pos?.[1] ?? 0, hh = p.t === 'box' ? p.size[1]/2 : p.t === 'sphere' ? p.r : p.h/2; lo = Math.min(lo, y - hh); } return -lo; }
 function buildObj(o){
   const K = SB_KINDS[o.kind], s = o.s, b = o.body;
-  while (b.shapes.length) b.removeShape(b.shapes[0]);
+  b.clearShapes();
   for (const ch of [...o.mesh.children]) { o.mesh.remove(ch); ch.geometry?.dispose(); }
   o.parts = [];
   for (const p of (K.partsFn ? K.partsFn(o) : K.parts)) {
@@ -2899,20 +2945,20 @@ function buildObj(o){
     let shape, geo, ori;
     if (p.t === 'box') {
       const [w, h, d] = p.size.map(x => x*s);
-      shape = new CANNON.Box(new CANNON.Vec3(w/2, h/2, d/2));
-      if (p.rot) ori = new CANNON.Quaternion().setFromEuler(p.rot[0], p.rot[1], p.rot[2], 'XYZ');
+      shape = shapeBox(w/2, h/2, d/2);
+      if (p.rot) ori = new Q().setFromEuler(new THREE.Euler(p.rot[0], p.rot[1], p.rot[2], 'XYZ'));
       geo = p.round ? new RoundedBoxGeometry(w, h, d, 2, Math.min(p.round*s, Math.min(w, h, d)/2.2)) : new THREE.BoxGeometry(w, h, d);
       o.parts.push({ t:'box', pos, half:new V(w/2, h/2, d/2) });
     } else if (p.t === 'sphere') {
-      shape = new CANNON.Sphere(p.r*s); geo = K.rock ? new THREE.DodecahedronGeometry(p.r*s*1.08, 1) : new THREE.SphereGeometry(p.r*s, 28, 18);
+      shape = shapeBall(p.r*s); geo = K.rock ? new THREE.DodecahedronGeometry(p.r*s*1.08, 1) : new THREE.SphereGeometry(p.r*s, 28, 18);
       if (K.sy) geo.scale(1, K.sy, 1);
       o.parts.push({ t:'sphere', pos, r:p.r*s });
     } else {
-      shape = new CANNON.Cylinder(p.rt*s, p.rb*s, p.h*s, p.seg ?? 16); ori = CYL_Q;
+      shape = shapeCyl(p.rt*s, p.rb*s, p.h*s, p.seg ?? 16);
       geo = new THREE.CylinderGeometry(p.rt*s, p.rb*s, p.h*s, p.seg ?? 28);
       o.parts.push({ t:'cyl', pos, half:new V(Math.max(p.rt, p.rb)*s, p.h*s/2, 0) });
     }
-    b.addShape(shape, new CANNON.Vec3(pos.x, pos.y, pos.z), ori);
+    b.addShape(shape, new V(pos.x, pos.y, pos.z), ori);
     if (!K.hidePart) { const m = new THREE.Mesh(geo, o.mats[p.mat ?? 0]); m.position.copy(pos); if (p.rot) m.rotation.set(p.rot[0], p.rot[1], p.rot[2], 'XYZ');
     m.castShadow = true; m.receiveShadow = true; m.userData.sbObj = o; o.mesh.add(m); } else geo.dispose();
   }
@@ -2925,16 +2971,14 @@ function buildObj(o){
   }
   if (K.extra) for (const e of K.extra(o, s)) { e.userData.sbObj = o; if (e.isMesh && e !== o.fillMesh) { e.castShadow = !e.userData.noShadow; e.receiveShadow = true; } o.mesh.add(e); }
   b.mass = clamp((o.mass ?? K.mass) * s*s*s, 0.02, 5000);
-  b.updateMassProperties();
   setBodyType(o);
 }
 function setBodyType(o){
   const b = o.body, kin = o.held || o.pinned;
-  b.type = kin ? CANNON.Body.KINEMATIC : CANNON.Body.DYNAMIC;
+  b.type = kin ? PB.KINEMATIC : PB.DYNAMIC;
   b.allowSleep = !kin;
-  b.updateMassProperties();
   if (kin && !o.held) { b.velocity.set(0,0,0); b.angularVelocity.set(0,0,0); }
-  b.wakeUp(); b.aabbNeedsUpdate = true;
+  b.wakeUp();
 }
 function spawn(kind, pos, opt = {}){
   if (objs.length >= SB_MAX) { toast(t(`置けるのは${SB_MAX}個までです。いくつか消してから置いてください。`, `Up to ${SB_MAX} objects. Remove some before adding more.`), true); return null; }
@@ -2942,8 +2986,8 @@ function spawn(kind, pos, opt = {}){
   const o = { kind, s: opt.s ?? 1, mass: opt.mass, color: opt.color ?? (K.colorFn ? K.colorFn() : K.color) ?? PALETTE[SB.colorI++ % PALETTE.length], pinned:false, held:false, holder:null, hist:[], angV:new V(), mesh:new THREE.Group() };
   opt.init?.(o);
   o.mats = K.mats(o);
-  o.body = new CANNON.Body({ mass:1, material: matStd, linearDamping: K.ld ?? 0.04, angularDamping: K.ad ?? 0.08,
-    collisionFilterGroup:G_OBJ, collisionFilterMask:G_OBJ|G_GROUND|G_AV|G_HAND, allowSleep:true, sleepSpeedLimit:0.12, sleepTimeLimit:0.45 });
+  o.body = new PBody({ mass:1, linearDamping: K.ld ?? 0.04, angularDamping: K.ad ?? 0.08,
+    collisionFilterGroup:G_OBJ, collisionFilterMask:G_OBJ|G_GROUND|G_AV|G_HAND, allowSleep:true });
   buildObj(o);
   o.body.position.set(pos.x, pos.y, pos.z);
   if (opt.q) o.body.quaternion.set(opt.q.x, opt.q.y, opt.q.z, opt.q.w);
@@ -3342,7 +3386,7 @@ let sbDesk = null;
 function sbPickScreen(e){ setNdc(e); raycaster.setFromCamera(ndc, camera); return sbRayPick(raycaster.ray.origin.clone(), raycaster.ray.direction.clone()); }
 
 /* --- avatar and hand colliders (invisible balls that push things) --- */
-const sphereBody = r => new CANNON.Body({ type:CANNON.Body.KINEMATIC, shape:new CANNON.Sphere(r), material:matStd, allowSleep:false, collisionFilterGroup:G_AV, collisionFilterMask:G_OBJ });
+const sphereBody = r => new PBody({ type:PB.KINEMATIC, shape:shapeBall(r), allowSleep:false, collisionFilterGroup:G_AV, collisionFilterMask:G_OBJ });
 const AV_BALLS = [['hips',null,0,0.13],['spine',null,0,0.12],['chest',null,0,0.12],['upperChest',null,0,0.11],['neck',null,0,0.05],['head',null,0,0.11]];
 for (const s of ['left','right']) AV_BALLS.push(
   [s+'UpperArm', s+'LowerArm', 0.3, 0.05], [s+'UpperArm', s+'LowerArm', 0.75, 0.045], [s+'LowerArm', s+'Hand', 0.3, 0.04], [s+'LowerArm', s+'Hand', 0.75, 0.04], [s+'Hand', s+'MiddleProximal', 0.6, 0.045],
@@ -3355,8 +3399,8 @@ function driveTo(body, p, h){
   else body.velocity.set(dx/h, dy/h, dz/h);
 }
 function setRadius(body, r){
-  const sh = body.shapes[0]; if (Math.abs(sh.radius - r) < r*0.03) return;
-  sh.radius = r; sh.updateBoundingSphereRadius(); body.updateBoundingRadius(); body.aabbNeedsUpdate = true;
+  const sh = body.shapes[0]; if (Math.abs(sh.r - r) < r*0.03) return;
+  body.shapes[0] = shapeBall(r);   // (a new shape: the Rapier collider is made again at the new size)
 }
 function updateAvatarCols(h){
   for (const [av, cols] of avCols) if (!avatars.includes(av)) { cols.forEach(c => c && world.removeBody(c.body)); avCols.delete(av); }
@@ -5399,10 +5443,21 @@ function clayTryGrabCtrl(st){
 }
 
 /* ---------- the PC: drag on the clay = press it with a finger (wheel: deeper / shallower); Shift + drag = move it ---------- */
-function clayPcRay(e){ setNdc(e); raycaster.setFromCamera(ndc, camera); return { o:raycaster.ray.origin.clone(), d:raycaster.ray.direction.clone() }; }
+function clayPcRay(e){ setNdc(e); const cam = clayPcCam(); cam.updateMatrixWorld(); raycaster.setFromCamera(ndc, cam); return { o:raycaster.ray.origin.clone(), d:raycaster.ray.direction.clone() }; }
 canvas.addEventListener('pointerdown', e => {
   if (CLAY.pcPaint?.ending) CLAY.pcPaint = null;   // (a new press: the last line's thinning end stops where it is)
-  if (renderer.xr.isPresenting || e.button !== 0 || CAMM.on || CLAY.exhibit) return;
+  if (e.button !== 0 || CLAY.exhibit) return;
+  if (renderer.xr.isPresenting) {
+    // in VR, the view shown on the PC (shown on the PC, or camera mode) can be painted on: a dried or fired piece only
+    // (anything else, or with Shift: as before, e.g. turning the camera)
+    if (!S.deskView || e.shiftKey || !CLAY.pieces.length) return;
+    const { o, d } = clayPcRay(e), hit = clayRay(o, d); if (!hit || !hit.p.fin || (hit.p.fstate !== 'dry' && hit.p.fstate !== 'fired')) return;
+    const sh = sbRayPick(o, d); if (sh && sh.distance < hit.t - 0.004) return;
+    e.stopImmediatePropagation(); e.preventDefault();
+    try { canvas.setPointerCapture(e.pointerId); } catch (er) {}
+    clayPcPaintStart(e, hit); return;
+  }
+  if (CAMM.on) return;
   { const { o, d } = clayPcRay(e);
     if (clayWheelBtnRay(o, d, true)) { e.stopImmediatePropagation(); e.preventDefault(); return; }   // a button on a wheel
     const hb = clayBagRay(o, d), hc = CLAY.pieces.length ? clayRay(o, d) : null, sh = sbRayPick(o, d);
@@ -5422,18 +5477,23 @@ canvas.addEventListener('pointerdown', e => {
   controls.enabled = false; try { canvas.setPointerCapture(e.pointerId); } catch (er) {}
   const plane = new THREE.Plane().setFromNormalAndCoplanarPoint(camera.getWorldDirection(new V()).negate(), hit.point);
   if (hit.p.fstate && !e.shiftKey && !CLAY.pcMoveMode) {   // dried: glaze; fired: paint, straight with the mouse
-    CLAY.lastPiece = hit.p; CLAY.pcPaint = { p:hit.p, t0:performance.now(), pts:[hit.point.clone()], last:null, lastR:0, imp:hit.p.fstate === 'fired' && CLAY.pcImp ? { seed:Math.random()*100 } : null }; if (hit.p.fin) clayStrokeStart(hit.p, hit.p.fin); clayPcPaintStep(); canvas.style.cursor = 'crosshair'; return;
+    clayPcPaintStart(e, hit); canvas.style.cursor = CLAY.pcPaint?.pen ? 'none' : 'crosshair'; return;
   }
   if (e.shiftKey || CLAY.pcMoveMode) { CLAY.lastPiece = hit.p; hit.p.group.updateWorldMatrix(true, false); const gp = new V().setFromMatrixPosition(hit.p.group.matrixWorld); CLAY.pcMove = { p:hit.p, plane, off:hit.point.clone().sub(gp), pos:gp }; canvas.style.cursor = 'grabbing'; }
   else { CLAY.lastPiece = hit.p; CLAY.pc = { p:hit.p, plane, depth:0.004, dir:d, tip:hit.point.clone().addScaledVector(d, 0.004) }; canvas.style.cursor = 'none'; }   // (pressing it selects it too)
 }, { capture:true });
 canvas.addEventListener('pointermove', e => {
-  if (CLAY.pcPaint) {   // (a stroke: every point the mouse passes, joined up once a frame)
+  if (CLAY.pcPaint) {   // (a stroke: every point the pointer passes (all of them a pen gives), joined up once a frame)
     e.stopImmediatePropagation();
-    const { o, d } = clayPcRay(e), h = clayRay(o, d, 15, CLAY.pcPaint.p);
-    CLAY.pcPaint.pts.push(h ? h.point.clone() : null);   // (null: off the piece, the line breaks there)
+    const P = CLAY.pcPaint, L = (e.getCoalescedEvents?.() || []).slice(-8); if (!L.length) L.push(e);
+    for (const ce of L) {
+      const { o, d } = clayPcRay(ce), h = clayRay(o, d, 15, P.p);
+      P.pts.push({ w:h ? h.point.clone() : null, pr:clayPcPr(ce), t:ce.timeStamp || performance.now() });   // (no point: off the piece, the line breaks there)
+    }
     return;
   }
+  if (e.pointerType === 'pen' && !e.buttons && clayPcHover(e)) return;   // (a pen over the clay: the brush shown at its tip)
+  if (e.pointerType !== 'pen' && CLAY.ghost?.mesh.visible) clayGhost(null);
   // Alt + mouse while holding something: turn it freely (left/right round the view's up, up/down round its right)
   const held = sbDesk || CLAY.pcMove;
   if (held && !renderer.xr.isPresenting) {
@@ -5462,12 +5522,15 @@ canvas.addEventListener('pointermove', e => {
 const clayPcEnd = () => {
   if (CLAY.pcPaint) {
     // the paintbrush (fired clay): not lifted at once; the line goes on thinning to a point as the mouse moves on (clayPcPaintStep ends it)
+    // (a pen: its pressure already eased off as it lifted; the rest of its points, and done)
     const P = CLAY.pcPaint;
-    if (P.p.fstate === 'fired' && P.p.fin) { if (!P.ending) { P.ending = performance.now(); P.Rend = P.lastR*CLAY.h || clayPcBrushR(); } }
-    else CLAY.pcPaint = null;
-    controls.enabled = true; canvas.style.cursor = ''; return;
+    if (P.pen) { clayPcPaintStep(); CLAY.pcPaint = null; }
+    else if (!P.ending) { P.ending = performance.now(); P.dEnd = P.pose?.depth ?? 0; }
+    if (!renderer.xr.isPresenting) controls.enabled = true;
+    canvas.style.cursor = P.pen && CLAY.ghost?.mesh.visible ? 'none' : ''; return;
   } if (CLAY.pcMove?.sticky) return; if (CLAY.pc || CLAY.pcMove) { CLAY.pc = null; CLAY.pcMove = null; controls.enabled = true; canvas.style.cursor = ''; } };
 canvas.addEventListener('pointerup', clayPcEnd); canvas.addEventListener('pointercancel', clayPcEnd);
+canvas.addEventListener('pointerleave', e => { if (e.pointerType === 'pen' && !CLAY.pcPaint) { clayGhost(null); if (CLAY.ghost) CLAY.ghost.wantXR = false; } });
 canvas.addEventListener('wheel', e => {
   if (!CLAY.pc) return;
   e.preventDefault(); e.stopImmediatePropagation();
@@ -6014,10 +6077,10 @@ addEventListener('pointermove', e => {
 const clayOrbitEnd = e => { const O = CLAY.orbit; if (!O || (e && e.pointerId !== O.id)) return; CLAY.orbit = null; controls.enabled = true; e?.stopImmediatePropagation?.(); };
 addEventListener('pointerup', clayOrbitEnd, { capture:true }); addEventListener('pointercancel', clayOrbitEnd, { capture:true });
 
-/* ---------- PC: Shift + Alt + drag, or the middle button, slides the view; buttons look along the axes ---------- */
+/* ---------- PC: Shift + Alt + drag, or Shift + the middle button, slides the view; buttons look along the axes ---------- */
 addEventListener('pointerdown', e => {
   if (e.target !== canvas || renderer.xr.isPresenting) return;
-  const pan = e.button === 1 || (e.button === 0 && e.altKey && e.shiftKey);
+  const pan = (e.button === 1 && (e.shiftKey || e.altKey || e.ctrlKey || e.metaKey)) || (e.button === 0 && e.altKey && e.shiftKey);   // (a middle drag with no keys held turns the view: the look drag further down)
   if (!pan || ((sbDesk || CLAY.pcMove || CLAY.pc) && e.button === 0)) return;
   e.stopImmediatePropagation(); e.preventDefault();
   CLAY.pan = { id:e.pointerId };
@@ -6049,33 +6112,134 @@ function clayView(dir){
 
 /* PC brush: glaze (6 mm) on dried clay; paint on fired clay starts as a dot where pressed and widens, the longer the button
    is held, to the paintbrush size (in about 0.8 s). Painted once a frame, through every point the mouse went. */
+/* ---------- painting on the PC screen (mouse, pen, touch) ----------
+   The same brushes as in VR, held by the pointer. A pen gives the brush its pressure (how deep it is pressed), its
+   tilt (which way and how far it leans, laid onto the clay as the screen sees it) and its twist (a flat brush's turn).
+   A mouse holds it upright and presses it in the longer the button is held; let go, it lifts while it goes on, the line
+   thinning to a point. A flat brush held by a mouse keeps its broad side at CLAY_PC_FLAT on the screen. */
 const CLAY_PC_TAPER = 350;   // (ms: after the button is let go, the line thins to a point, still following the mouse)
-function clayPcBrushR(){
-  const P = CLAY.pcPaint; if (P?.p.fstate === 'dry') return 0.006;
-  const B = clayBrushDims();
-  if (P?.ending) { const x = Math.min(1, (performance.now() - P.ending)/CLAY_PC_TAPER), e = x*x*(3 - 2*x); return P.Rend + (B.rmin - P.Rend)*e; }
-  const x = Math.min(1, (performance.now() - (P?.t0 ?? 0))/800);
-  return B.rmin + (B.R - B.rmin)*x*(2 - x);
+const CLAY_PC_FLAT = 35*Math.PI/180;
+// the camera the PC screen shows: its own, or in VR (shown on the PC, or camera mode) the one that draws the PC view
+function clayPcCam(){ return renderer.xr.isPresenting && S.deskView && typeof deskCam !== 'undefined' ? deskCam : camera; }
+// the surface's outward normal at a world point near it (world, unit), from the piece's snapshot
+function clayNormalW(p, w){
+  const s = p.snap; if (!s) return null;
+  clayMat(p);
+  const g = w.clone().applyMatrix4(p.M), e = 0.75, f = (x, y, z) => claySnapPhi(s, x, y, z);
+  const n = new V(f(g.x + e, g.y, g.z) - f(g.x - e, g.y, g.z), f(g.x, g.y + e, g.z) - f(g.x, g.y - e, g.z), f(g.x, g.y, g.z + e) - f(g.x, g.y, g.z - e));
+  if (n.lengthSq() < 1e-10) return null;
+  return n.applyMatrix3(new THREE.Matrix3().setFromMatrix4(p.M).transpose()).normalize();   // (a gradient goes back with the transpose)
+}
+// what the pointer says: how hard, how tilted, how turned (a mouse or a touch: none of that)
+function clayPcPr(e){ const pen = e.pointerType === 'pen'; return { pen, pressure:pen ? e.pressure : 0, tiltX:pen ? e.tiltX || 0 : 0, tiltY:pen ? e.tiltY || 0 : 0, twist:pen ? e.twist || 0 : 0 }; }
+// the brush held by the pointer at the surface point w
+function clayPcPose(P, w, pr, now){
+  const p = P.p, kind = P.kind, B = clayBrushDims(kind), flat = clayBrushIsFlat(kind);
+  const n = clayNormalW(p, w); if (!n) return null;
+  let depth;
+  if (pr.pen) depth = Math.pow(clamp(pr.pressure, 0, 1), 1.3)*B.full*1.15;
+  else {   // (held longer, pressed further; the glaze brush starts most of the way, being for wide strokes)
+    const d0 = kind === 'cglaze' ? 0.6 : 0, grow = kind === 'cglaze' ? 400 : 800;
+    depth = B.full*Math.min(1, d0 + (1 - d0)*(now - P.t0)/grow);
+    if (P.ending) { const y = Math.min(1, (now - P.ending)/CLAY_PC_TAPER), e = y*y*(3 - 2*y); depth = P.dEnd*(1 - e); }
+  }
+  const cam = clayPcCam(); cam.updateMatrixWorld();
+  const rt = new V().setFromMatrixColumn(cam.matrixWorld, 0).normalize(), up = new V().setFromMatrixColumn(cam.matrixWorld, 1).normalize();
+  // the lean: the pen top's tilt across the screen (x right, y towards you, as the pen reports), laid onto the clay
+  const tx = Math.tan(clamp(pr.tiltX, -80, 80)*Math.PI/180), ty = Math.tan(clamp(pr.tiltY, -80, 80)*Math.PI/180), th = Math.atan(Math.hypot(tx, ty));
+  const lean = rt.clone().multiplyScalar(tx).addScaledVector(up, -ty); lean.addScaledVector(n, -lean.dot(n));
+  const leaned = th > 0.03 && lean.lengthSq() > 1e-8; if (leaned) lean.normalize();
+  const u = n.clone(); if (leaned) u.multiplyScalar(Math.cos(th)).addScaledVector(lean, Math.sin(th));
+  let X = null;
+  if (flat) {
+    if (leaned) X = new V().crossVectors(n, lean);   // (leaned: the broad side across the lean, laid on the clay)
+    else { X = rt.clone().multiplyScalar(Math.cos(CLAY_PC_FLAT)).addScaledVector(up, Math.sin(CLAY_PC_FLAT)); X.addScaledVector(n, -X.dot(n)); }
+    if (pr.twist) X.applyAxisAngle(u, -pr.twist*Math.PI/180);   // (the pen turned in the fingers turns the flat side)
+    X.addScaledVector(u, -X.dot(u)); if (X.lengthSq() < 1e-8) X = rt.clone().addScaledVector(u, -rt.dot(u)); X.normalize();
+  }
+  return { kind, B, tip:w.clone().addScaledVector(n, -depth), u, L:B.Lb, flat, X, bend:P.bend, n, depth, at:w.clone() };
 }
 function clayPcPaintStep(){
   const P = CLAY.pcPaint; if (!P) return;
-  const p = P.p; if (!p.fin) return;
-  const col = CLAY_COLS[CLAY.col] || CLAY_COLS[0], mode = p.fstate === 'dry' ? 'glaze' : 'paint', R = clayPcBrushR()/CLAY.h;
+  const p = P.p; if (!p.fin || !p.snap) return;
+  const col = CLAY_COLS[CLAY.col] || CLAY_COLS[0], mode = p.fstate === 'dry' ? 'glaze' : 'paint', now = performance.now();
   clayMat(p);
+  const paintAt = (w, pr, t) => {
+    // how the bristles drag behind: from how far the point moved over the piece since the last one
+    const g = w.clone().applyMatrix4(p.M);
+    if (P.lastG) clayBendStep(P.bend, g.clone().sub(P.lastG), (t - P.lastT)/1000);
+    P.lastG = g; P.lastT = t;
+    const pose = clayPcPose(P, w, pr, now); if (!pose) return;
+    P.pose = pose; if (pr.pen) clayGhost(pose);
+    const fp = clayBrushFoot(pose, p);
+    if (!fp) { P.lastFp = null; return; }
+    const L = P.lastFp;
+    if (L && fp.every((a, k) => { const b = L[k]; return !a === !b && (!a || (a.g.distanceToSquared(b.g) < 0.0004 && Math.abs(a.R - b.R) < 0.01)); })) return;   // (nothing new)
+    clayPaintTris(p, clayPrintTris(fp, L), mode, col, P.imp);
+    P.lastFp = fp;
+  };
   const pts = P.pts; P.pts = [];
-  if (!pts.length) {   // (the mouse is still: the dot grows where it is)
-    if (P.last && R > P.lastR + 0.01) { clayPaintSeg(p, P.last, P.last, R, R, mode, col, P.imp); P.lastR = R; }
-    if (P.ending) { P.lastR = Math.min(P.lastR, R); if (performance.now() - P.ending >= CLAY_PC_TAPER) CLAY.pcPaint = null; }   // (let go without moving: nothing more to paint)
-    return;
+  if (!pts.length) { if (P.lastW) paintAt(P.lastW, P.lastPr, Math.max(now, P.lastT || now)); }   // (the pointer is still: the brush is pressed on where it is, and comes straighter)
+  else for (const q of pts) {
+    if (!q.w) { P.lastFp = null; P.lastG = null; P.lastW = null; continue; }   // (off the piece: the line breaks there)
+    paintAt(q.w, q.pr, q.t); P.lastW = q.w; P.lastPr = q.pr;
   }
-  const R0 = P.lastR || R;
-  pts.forEach((w, i) => {
-    if (!w) { P.last = null; return; }
-    const g = w.clone().applyMatrix4(p.M), r = R0 + (R - R0)*(i + 1)/pts.length;
-    if (P.last) clayPaintSeg(p, P.last, g, P.lastR || r, r, mode, col, P.imp); else clayPaintSeg(p, g, g, r, r, mode, col, P.imp);
-    P.last = g; P.lastR = r;
-  });
-  if (P.ending && performance.now() - P.ending >= CLAY_PC_TAPER) CLAY.pcPaint = null;   // (thinned to a point: the brush leaves the clay)
+  if (P.ending && now - P.ending >= CLAY_PC_TAPER) CLAY.pcPaint = null;   // (thinned to a point: the brush leaves the clay)
+}
+// start a stroke on a dried (glaze) or fired (paint) piece at the hit
+function clayPcPaintStart(e, hit){
+  const p = hit.p, kind = p.fstate === 'dry' ? 'cglaze' : CLAY.pcImp ? 'cimpasto' : 'cbrush', pr = clayPcPr(e);
+  CLAY.lastPiece = p;
+  CLAY.pcPaint = { p, kind, pen:pr.pen, t0:performance.now(), pts:[{ w:hit.point.clone(), pr, t:e.timeStamp || performance.now() }], bend:{ d:null }, lastFp:null, imp:kind === 'cimpasto' ? { seed:Math.random()*100 } : null };
+  if (p.fin) clayStrokeStart(p, p.fin);
+  clayPcPaintStep();
+}
+
+/* ---------- the brush shown at the pen on the PC screen ----------
+   While a pen is over (or on) a piece that can be painted, a brush of the kind and shape in use is drawn at its tip,
+   leaning and turned as the pen is, its bristles squashing and spreading as it is pressed. Only the PC screen shows it
+   (in VR, only the view drawn for the PC). */
+function clayGhost(pose){
+  let G = CLAY.ghost;
+  if (!pose) { if (G?.mesh.visible) G.mesh.visible = false; return; }
+  if (!G || G.kind !== pose.kind) {
+    if (G) { scene.remove(G.mesh); G.mesh.traverse(m => m.geometry?.dispose?.()); }
+    const hm = pose.kind === 'cglaze' ? new THREE.MeshStandardMaterial({ map:TEX.wood, color:0xe8c89a, roughness:0.75 }) : new THREE.MeshStandardMaterial({ color:0x2b2b33, roughness:0.4 });
+    G = CLAY.ghost = { kind:pose.kind, ghost:true, brushS:1, mats:[hm, new THREE.MeshStandardMaterial({ color:0xf0ece4, roughness:0.62 })], mesh:new THREE.Group() };
+    clayBrushShape(G); const B = G.brushParts; G.mesh.add(B.handle, B.fer, B.hair, B.tip); G.mesh.renderOrder = 2;
+    scene.add(G.mesh);
+  }
+  if (G.brushMM !== CLAY.brushMM || G.brushFlat !== clayBrushIsFlat(G.kind)) clayBrushShape(G);
+  const c = (CLAY_COLS[CLAY.col] || CLAY_COLS[0]), hm = G.mats[1];
+  if (hm.userData.col !== CLAY.col) { hm.color.setRGB(c.c[0]/255, c.c[1]/255, c.c[2]/255, THREE.SRGBColorSpace); hm.metalness = c.gold ? 1 : 0; hm.roughness = c.gold ? 0.25 : 0.55; hm.userData.col = CLAY.col; }
+  // pressed: the bristles shorter and spread (about the ferrule), the tip on the surface
+  const B = clayBrushDims(G.kind), y1 = CLAY_BRUSH_F[1], k = clamp(pose.depth/B.full, 0, 1.2), sy = 1 - 0.45*k*B.full/B.Lb, sx = 1 + 0.35*k;
+  G.brushParts.hair.scale.set(sx, sy, sx); G.brushParts.hair.position.y = y1*(1 - sy);
+  const yv = pose.u.clone().negate(), xv = pose.X ? pose.X.clone() : new V(1, 0, 0);
+  xv.addScaledVector(yv, -xv.dot(yv)); if (xv.lengthSq() < 1e-6) xv.set(0, 0, 1).addScaledVector(yv, -yv.z); xv.normalize();
+  const zv = new V().crossVectors(xv, yv).normalize();
+  G.mesh.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(xv, yv, zv));
+  G.mesh.position.copy(pose.at).addScaledVector(yv, -(y1 + B.Lb*sy));
+  G.mesh.updateMatrixWorld(true);
+  G.mesh.visible = !renderer.xr.isPresenting;   // (in VR: shown only while the PC's view is drawn)
+  G.shown = performance.now();
+  // (in VR, the PC's view is drawn by renderDeskView: the brush is shown for that alone)
+  if (!CLAY.ghostWrap && typeof renderDeskView === 'function') {
+    CLAY.ghostWrap = true; const r0 = renderDeskView;
+    renderDeskView = function(){ const g = CLAY.ghost, on = g && g.shown && performance.now() - g.shown < 400 && g.wantXR; if (on) g.mesh.visible = true; try { return r0.apply(this, arguments); } finally { if (on) g.mesh.visible = false; } };
+  }
+  G.wantXR = renderer.xr.isPresenting;
+}
+// a pen hovering over the clay (or not): the brush shown there, or hidden
+function clayPcHover(e){
+  if (e.pointerType !== 'pen' || CLAY.exhibit) { if (CLAY.ghost?.mesh.visible || CLAY.ghost?.wantXR) { clayGhost(null); if (CLAY.ghost) CLAY.ghost.wantXR = false; } return false; }
+  if (renderer.xr.isPresenting && !S.deskView) return false;
+  const { o, d } = clayPcRay(e), hit = CLAY.pieces.length ? clayRay(o, d) : null;
+  if (!hit || !hit.p.fin || (hit.p.fstate !== 'dry' && hit.p.fstate !== 'fired')) { clayGhost(null); if (CLAY.ghost) CLAY.ghost.wantXR = false; if (canvas.dataset.pen) { canvas.style.cursor = ''; delete canvas.dataset.pen; } return false; }
+  const P = { p:hit.p, kind:hit.p.fstate === 'dry' ? 'cglaze' : CLAY.pcImp ? 'cimpasto' : 'cbrush', t0:performance.now(), bend:null };
+  const pose = clayPcPose(P, hit.point, { ...clayPcPr(e), pressure:0 }, performance.now()); if (pose) clayGhost(pose);
+  canvas.style.cursor = 'none'; canvas.dataset.pen = '1';
+  return true;
 }
 
 /* ---------- Reset (PC sidebar, top): back to how the page starts — no clay, the atelier set out afresh, the first view ---------- */
@@ -6375,7 +6539,7 @@ function clayPaintTris(p, tris, mode, col, imp = null){
           nearB.length = 0;
           for (const t of near) {
             clayTriNear(t, Px, Py, Pz, out); if (out[0] > out[1] + rb) continue;
-            if (out[0] + rb <= 0.05*out[1] && out[1] - rb > 0) { bSolid = true; break; }   // (the whole block on the line itself: full colour, full height)
+            if (out[0] + rb <= 0.12*out[1] && out[1] - rb > 0) { bSolid = true; break; }   // (the whole block on the line itself: full colour, full height)
             nearB.push(t);
           }
           if (!bSolid && !nearB.length) continue;
@@ -6392,7 +6556,7 @@ function clayPaintTris(p, tris, mode, col, imp = null){
               clayTriNear(t, Px, Py, Pz, out); const d = out[0], R = out[1];
               if (d >= R) continue;
               k = Math.max(k, Math.min(1, (R - d)/Math.min(R*0.6, Math.max(R*0.3, rim))));   // (a soft rim: about 1.5 texels at least, so a fine line is smooth too)
-              if (H) { const x = d/R, q1 = 1 - x*x; prof = Math.max(prof, q1*Math.sqrt(q1)); if (prof > 0.995 && k >= 1) break; }
+              if (H) { const x = Math.max(0, d/R - 0.12)/0.88, q1 = 1 - x*x; prof = Math.max(prof, q1*Math.sqrt(q1)); if (prof > 0.995 && k >= 1) break; }   // (its very middle level: where the pieces of a mark meet, no hairline dips)
               else if (k >= 1) break;   // (fully covered: no triangle can add more)
             }
             if (k <= 0) continue;
@@ -6747,30 +6911,43 @@ function clayImpastoExport(p){
   return new THREE.Mesh(geo, mat);
 }
 
-/* ---------- the paintbrush's shape: a wooden handle, a metal ferrule, a bundle of bristles coming to a point.
-   The bundle is as wide as the widest line it paints (the size chosen), and longer when wider. ---------- */
-function clayBrushDims(){
-  const R = Math.max(0.00025, CLAY.brushMM/1000), Rb = Math.max(0.0007, R), Lb = Math.min(0.04, Math.max(0.008, 3.2*Rb + 0.004));
+/* ---------- the brushes' shapes: a handle, a metal ferrule, a bundle of bristles coming to a point ----------
+   Each brush (the paintbrush, the impasto brush, the glaze brush) is a round one or a flat one, as chosen for it
+   (CLAY.brushFlat, by kind). The paint brushes' bundle is as wide as the widest line they paint (the size chosen) and
+   longer when wider; the glaze brush is a broad one of its own size. ---------- */
+Object.assign(CLAY, { brushFlat:{ cbrush:false, cimpasto:true, cglaze:false } });
+const CLAY_GLAZE_MM = 6;
+const CLAY_BRUSH_KINDS = ['cbrush', 'cimpasto', 'cglaze'];
+function clayBrushDims(kind){
+  const mm = kind === 'cglaze' ? CLAY_GLAZE_MM : CLAY.brushMM;
+  const R = Math.max(0.00025, mm/1000), Rb = Math.max(0.0007, R), Lb = Math.min(0.04, Math.max(0.008, 3.2*Rb + 0.004));
   return { R, rmin:Math.max(0.0002, R*0.1), Rb, Lb, full:Math.min(0.007, Math.max(0.0025, 0.45*Lb)) };
 }
+function clayBrushIsFlat(kind){ return !!CLAY.brushFlat?.[kind]; }
+function clayBrushSetFlat(kind, on){
+  CLAY.brushFlat[kind] = !!on;
+  for (const id of ['claybf-cbrush', 'claybf-cimpasto', 'claybf-cglaze']) { const e = document.getElementById(id); if (e) e.checked = clayBrushIsFlat(id.slice(6)); }
+  clayPaintMark();
+  if (typeof redrawPanel === 'function' && panelTitle) redrawPanel();
+}
 const CLAY_BRUSH_F = [0.05, 0.064];   // (the ferrule, along the handle)
+const CLAY_HAIR_PROF = [[0.82, 0], [0.96, 0.1], [1, 0.25], [0.88, 0.48], [0.58, 0.7], [0.24, 0.88], [0.06, 0.97], [0, 1]], CLAY_HAIR = CLAY_HAIR_PROF;   // (the bristles' profile: radius / Rb, height from the ferrule / Lb)
 function clayBrushShape(o){
-  const s = o.brushS ?? o.s ?? 1, B = clayBrushDims(), V2 = THREE.Vector2;
-  o.brushMM = CLAY.brushMM;
+  const s = o.brushS ?? o.s ?? 1, B = clayBrushDims(o.kind), V2 = THREE.Vector2, flat = clayBrushIsFlat(o.kind);
+  o.brushMM = CLAY.brushMM; o.brushFlat = flat;
   if (!o.brushParts) {
     const fm = new THREE.MeshStandardMaterial({ color:0xd3d7dd, roughness:0.35, metalness:0.55 });
     const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.003*s, 0.0045*s, (CLAY_BRUSH_F[0] + 0.08)*s, 14), o.mats[0]); handle.position.y = (CLAY_BRUSH_F[0] - 0.08)/2*s;
     const fer = new THREE.Mesh(new THREE.BufferGeometry(), fm), hair = new THREE.Mesh(new THREE.BufferGeometry(), o.mats[1]), tip = new THREE.Object3D();
     o.brushParts = { handle, fer, hair, tip };
-    for (const m of [handle, fer, hair]) { m.castShadow = true; m.userData.sbObj = o; }
+    for (const m of [handle, fer, hair]) { m.castShadow = !o.ghost; m.userData.sbObj = o.ghost ? null : o; }
   }
   const { fer, hair, tip } = o.brushParts, y0 = CLAY_BRUSH_F[0]*s, y1 = CLAY_BRUSH_F[1]*s;
   // the ferrule: from the handle's width down to the bristles'
   fer.geometry.dispose(); fer.geometry = new THREE.LatheGeometry([new V2(0.0001, y0), new V2(0.0036*s, y0), new V2(0.0036*s, y0 + (y1 - y0)*0.35), new V2(Math.max(B.Rb*1.06, 0.0011)*s, y1), new V2(0.0001, y1)], 16);
   // the bristles: a little belly, then to a point
-  const prof = [[0.82, 0], [0.96, 0.1], [1, 0.25], [0.88, 0.48], [0.58, 0.7], [0.24, 0.88], [0.06, 0.97], [0, 1]];
-  hair.geometry.dispose(); hair.geometry = new THREE.LatheGeometry(prof.map(([r, y]) => new V2(Math.max(1e-5, r*B.Rb*s), y1 + y*B.Lb*s)), 16);
-  if (o.kind === 'cimpasto') { hair.geometry.scale(1.25, 1, 0.42); fer.geometry.scale(1.15, 1, 0.55); }   // (impasto: a flat brush, stiffer and broader)
+  hair.geometry.dispose(); hair.geometry = new THREE.LatheGeometry(CLAY_HAIR_PROF.map(([r, y]) => new V2(Math.max(1e-5, r*B.Rb*s), y1 + y*B.Lb*s)), 16);
+  if (flat) { hair.geometry.scale(1.25, 1, 0.42); fer.geometry.scale(1.15, 1, 0.55); }   // (a flat brush: broader one way, thin the other)
   tip.position.set(0, y1 + B.Lb*s, 0);
 }
 function clayBrushTip(o){
@@ -6791,14 +6968,7 @@ function clayBrushSteady(o, raw, dt){
   return f.x.clone();
 }
 
-/* ---------- the paintbrush's footprint ----------
-   Not a round dab at its tip: the bristles are followed from the tip back towards the ferrule, and wherever they are
-   pressed into the clay they leave their mark, as wide as the bundle is there and spreading the deeper it is pressed.
-   Held upright: a round dot that grows as it is pressed in. Leaned over: a teardrop, a point at the tip widening towards
-   the belly, longer the flatter it lies. The impasto brush is flat: its mark is broad across its flat side and thin
-   edge-on. Each sample along the bristles is a point on the surface (grid cells) with a radius (and, for the flat
-   brush, a half-length across); none where that part of the bristles is off the clay. */
-const CLAY_HAIR = [[0.82, 0], [0.96, 0.1], [1, 0.25], [0.88, 0.48], [0.58, 0.7], [0.24, 0.88], [0.06, 0.97], [0, 1]];   // (the bristles' profile: radius / Rb, height from the ferrule / Lb)
+// the bundle's radius along it, and the width of its mark
 function clayHairR(B, s){   // the bundle's radius at s (m) back from the tip
   const y = 1 - s/B.Lb; if (y <= 0) return CLAY_HAIR[0][0]*B.Rb;
   for (let i = 1; i < CLAY_HAIR.length; i++) if (y <= CLAY_HAIR[i][1]) { const [r0, y0] = CLAY_HAIR[i - 1], [r1, y1] = CLAY_HAIR[i]; return (r0 + (r1 - r0)*(y - y0)/(y1 - y0))*B.Rb; }
@@ -6815,14 +6985,47 @@ function clayHairW(B, s, del, m){
   const w = clayHairR(B, s)*B.R/B.Rb;
   return Math.max(B.rmin, Math.min(B.R*1.1, w*m)*Math.min(1, Math.sqrt(del/0.00025)));
 }
-function clayBrushPrint(o, p, shift){
-  if (!o.brushParts || !p.snap) return null;
+/* ---------- how the bristles drag behind a stroke ----------
+   A brush pulled along the clay bends: the part pressed in trails behind, the more the faster it goes (each part by up
+   to CLAY_BEND.max x how deep it is pressed). It turns as the stroke turns, a little behind it, and eases back when the
+   brush stops. This is what gives a brush's strokes their shape: a pointed tail, the tip swinging round at a turn.
+   st.d: the drag, a vector in the clay's grid (cells), at most one long (one: full bend). */
+const CLAY_BEND = { max:1.1, v0:0.03, att:0.06, rel:0.6 };
+function clayBendStep(st, moveG, dt){
+  dt = Math.max(dt, 1e-3);
+  const v = moveG.clone().divideScalar(dt*CLAY_BEND.v0/CLAY.h);   // (speed in units of v0)
+  const l = v.length(); if (l > 1) v.divideScalar(l);
+  if (!st.d) st.d = new V();
+  const tau = v.lengthSq() >= st.d.lengthSq() ? CLAY_BEND.att : CLAY_BEND.rel;
+  st.d.lerp(v, 1 - Math.exp(-dt/tau));
+  return st;
+}
+
+/* ---------- a brush as the footprint needs it (a pose) ----------
+   tip: the bristles' tip (world); u: which way they run back to the ferrule (unit); L: their length (world); flat and X:
+   a flat brush and its broad side's direction (world); bend: how they drag behind (clayBendStep). */
+function clayBrushPoseOf(o, shift){
   o.mesh.updateMatrixWorld();
-  const B = clayBrushDims(), sc0 = o.brushS ?? o.s ?? 1, y1 = CLAY_BRUSH_F[1]*sc0, mw = o.mesh.matrixWorld;
-  const tipW = new V(0, y1 + B.Lb*sc0, 0).applyMatrix4(mw).add(shift), rootW = new V(0, y1, 0).applyMatrix4(mw).add(shift);
-  const Lw = tipW.distanceTo(rootW); if (!(Lw > 1e-5)) return null;
-  const sc = Lw/B.Lb, u = rootW.clone().sub(tipW).divideScalar(Lw), flat = o.kind === 'cimpasto';
-  const Xw = flat ? new V().setFromMatrixColumn(mw, 0).normalize() : null;
+  const B = clayBrushDims(o.kind), sc0 = o.brushS ?? o.s ?? 1, y1 = CLAY_BRUSH_F[1]*sc0, mw = o.mesh.matrixWorld;
+  const tip = new V(0, y1 + B.Lb*sc0, 0).applyMatrix4(mw).add(shift), root = new V(0, y1, 0).applyMatrix4(mw).add(shift);
+  const L = tip.distanceTo(root); if (!(L > 1e-5)) return null;
+  const flat = clayBrushIsFlat(o.kind);
+  return { kind:o.kind, B, tip, u:root.sub(tip).divideScalar(L), L, flat, X:flat ? new V().setFromMatrixColumn(mw, 0).normalize() : null, bend:o.bend || null };
+}
+
+/* ---------- the brush's footprint ----------
+   Not a round dab at its tip: the bristles are followed from the tip back towards the ferrule, and wherever they are
+   pressed into the clay they leave their mark, as wide as the bundle is there and spreading the deeper it is pressed.
+   Held upright: a round dot that grows as it is pressed in. Leaned over: a teardrop, a point at the tip widening towards
+   the belly, longer the flatter it lies (as a calligraphy brush). A flat brush's mark is broad across its flat side and
+   thin edge-on. Pulled along, the pressed part trails behind (bend). Each sample along the bristles is a point on the
+   surface (grid cells) with a radius (and, for the flat brush, a half-length across); none where that part of the
+   bristles is off the clay. */
+function clayBrushPrint(o, p, shift){ const P = clayBrushPoseOf(o, shift); return P ? clayBrushFoot(P, p) : null; }
+function clayBrushFoot(pose, p){
+  if (!p.snap) return null;
+  const { B, tip:tipW, u, flat } = pose, Xw = flat ? pose.X : null;
+  const sc = pose.L/B.Lb;
   // samples along the bristles: close enough that the mark is one smooth shape
   const step = Math.max(B.Lb/32, 0.00025), N = Math.round(B.Lb/step) + 1;
   const sn = p.snap, e = 0.75, f = (x, y, z) => claySnapPhi(sn, x, y, z), h = CLAY.h, P = new V();
@@ -6837,33 +7040,41 @@ function clayBrushPrint(o, p, shift){
     dl[k] = -dd/Math.max(0.35, Math.min(1, gl || 1))/sc;
   }
   const m = clayHairSplay(B, Math.max(0, ...dl.filter(x => x !== null)));   // (how much it splays: from the deepest part)
-  for (let k = 0; k < N; k++) {
-    const sL = sAt(k), del = dl[k]; if (del === null) continue;
-    if (!(del > 0 || (k === 0 && del >= -0.0006/sc))) continue;   // (off the clay; the very tip paints from a touch)
+  const bd = pose.bend?.d && pose.bend.d.lengthSq() > 1e-6 ? pose.bend.d : null;
+  // a point onto the surface, along the field's slope; its unit normal (grid) in nn
+  const nn = new V(), onto = g => {
+    for (let it = 0; it < 2; it++) {
+      const ph = f(g.x, g.y, g.z), nx = f(g.x + e, g.y, g.z) - f(g.x - e, g.y, g.z), ny = f(g.x, g.y + e, g.z) - f(g.x, g.y - e, g.z), nz = f(g.x, g.y, g.z + e) - f(g.x, g.y, g.z - e), nl = Math.hypot(nx, ny, nz);
+      if (nl > 1e-4) { nn.set(nx/nl, ny/nl, nz/nl); g.addScaledVector(nn, -ph); if (Math.abs(ph) < 0.05) break; } else { nn.set(0, 0, 0); break; }
+    }
+    return g;
+  };
+  const Xg = flat ? tipW.clone().add(Xw).applyMatrix4(p.M).sub(tipW.clone().applyMatrix4(p.M)) : null;
+  const mk = (sL, del, W) => {
     P.copy(tipW).addScaledVector(u, sL*sc);
-    const g = P.clone().applyMatrix4(p.M), ph = f(g.x, g.y, g.z);
-    const nx = f(g.x + e, g.y, g.z) - f(g.x - e, g.y, g.z), ny = f(g.x, g.y + e, g.z) - f(g.x, g.y - e, g.z), nz = f(g.x, g.y, g.z + e) - f(g.x, g.y, g.z - e), nl = Math.hypot(nx, ny, nz);
-    if (nl > 1e-4) g.set(g.x - nx/nl*ph, g.y - ny/nl*ph, g.z - nz/nl*ph);   // (onto the surface, along the field's slope)
-    const W = clayHairW(B, sL, del, m)*sc/h;
+    const g = onto(P.clone().applyMatrix4(p.M));
+    // pulled along: the part pressed in trails behind (along the surface), the deeper the further
+    if (bd && del > 0) { const t = bd.clone().addScaledVector(nn, -bd.dot(nn)); g.addScaledVector(t, -CLAY_BEND.max*del*sc/h); onto(g); }
     const s = { g, R:W };
     if (flat) {   // (flat: across its broad side; the radius is the bundle's thickness)
       s.R = W*0.5;   // (a little thicker than the bristles' flat bundle: the paint's edge rounds off rather than standing up)
-      const xg = P.clone().add(Xw).applyMatrix4(p.M).sub(P.clone().applyMatrix4(p.M));
-      if (nl > 1e-4) { const nn = new V(nx/nl, ny/nl, nz/nl); xg.addScaledVector(nn, -xg.dot(nn)); }
+      const xg = Xg.clone(); if (nn.lengthSq() > 0.5) xg.addScaledVector(nn, -xg.dot(nn));
       const xl = xg.length(); s.X = xl > 1e-6 ? xg.divideScalar(xl) : new V(); s.a = W*(1.25 - 0.5);
     }
-    fp[k] = s; any = true;
+    return s;
+  };
+  for (let k = 0; k < N; k++) {
+    const sL = sAt(k), del = dl[k]; if (del === null) continue;
+    if (!(del > 0 || (k === 0 && del >= -0.0006/sc))) continue;   // (off the clay; the very tip paints from a touch)
+    fp[k] = mk(sL, del, clayHairW(B, sL, del, m)*sc/h); any = true;
   }
   // where the bristles leave the clay, between the last sample on it and the next one off it: the mark ends there
   // (and moves smoothly as the brush tilts, rather than a whole sample's stretch at once)
   for (let k = 0; k + 1 < N; k++) {
     const s = fp[k]; if (!s || fp[k + 1] || dl[k + 1] === null) continue;
     const t = Math.min(1, Math.max(0, dl[k]/Math.max(1e-9, dl[k] - dl[k + 1]))), sT = sAt(k) + (sAt(k + 1) - sAt(k))*t; if (t < 0.02) continue;
-    P.copy(tipW).addScaledVector(u, sT*sc);
-    const g = P.clone().applyMatrix4(p.M), ph = f(g.x, g.y, g.z);
-    const nx = f(g.x + e, g.y, g.z) - f(g.x - e, g.y, g.z), ny = f(g.x, g.y + e, g.z) - f(g.x, g.y - e, g.z), nz = f(g.x, g.y, g.z + e) - f(g.x, g.y, g.z - e), nl = Math.hypot(nx, ny, nz);
-    if (nl > 1e-4) g.set(g.x - nx/nl*ph, g.y - ny/nl*ph, g.z - nz/nl*ph);
-    const W = B.rmin*sc/h; s.tail = flat ? { g, R:W*0.5, X:s.X, a:s.a*0.5 } : { g, R:W };
+    const tl = mk(sT, 0, B.rmin*sc/h); if (flat) tl.a = s.a*0.5;
+    s.tail = tl;
   }
   return any ? fp : null;
 }
@@ -6951,43 +7162,31 @@ function clayFinishStep(dt, presenting){
     // the tip / the liquid shows the colour in use
     const m = o.mats?.[1]; if (m && m.userData.col !== CLAY.col) { m.color.setRGB(col.c[0]/255, col.c[1]/255, col.c[2]/255, THREE.SRGBColorSpace); m.metalness = col.gold ? 1 : 0; m.roughness = col.gold ? 0.25 : 0.5; m.userData.col = CLAY.col; }
     if (kind === 'cdip') { clayDip(o, col); continue; }
-    if ((kind === 'cbrush' || kind === 'cimpasto') && o.brushMM !== CLAY.brushMM) clayBrushShape(o);   // (the bristles show the size chosen)
+    if (o.brushParts && (o.brushMM !== CLAY.brushMM || o.brushFlat !== clayBrushIsFlat(kind))) clayBrushShape(o);   // (the bristles show the size and the shape chosen)
     if (o.held) o.clayUsed = true;
     if (!o.held && !o.pinned && (SB.phys || !o.clayUsed)) { o.pl = null; continue; }
-    const brush = kind === 'cbrush' || kind === 'cimpasto', raw = brush ? clayBrushTip(o) : clayToolTip(o, 1); if (!raw) continue;
-    const tip = brush ? clayBrushSteady(o, raw, dt) : raw;   // (the paintbrush: steadied against the hand's shake)
+    const raw = clayBrushTip(o); if (!raw) continue;
+    const tip = clayBrushSteady(o, raw, dt);   // (steadied against the hand's shake)
+    const glaze = kind === 'cglaze';
     let touched = null;
     for (const p of CLAY.pieces) {
-      if (!p.fin || (brush ? p.fstate !== 'fired' : p.fstate !== 'dry')) continue;
+      if (!p.fin || (glaze ? p.fstate !== 'dry' : p.fstate !== 'fired')) continue;
       clayMat(p);
-      const d = clayPhiAt(p, tip); if (d === null) continue;
-      if (brush) {
-        // the paintbrush: what of its bristles lies on the clay, and how wide it spreads there (clayBrushPrint)
-        const fp = clayBrushPrint(o, p, tip.clone().sub(raw)); if (!fp) continue;
-        const L = o.pl?.p === p ? o.pl : null;
-        for (let k = 0; k < fp.length; k++) { const a = fp[k], b = L?.fp[k]; if (a && b) a.R = b.R + (a.R - b.R)*0.5; }   // (a little steadier than the hand)
-        if (L && fp.every((a, k) => { const b = L.fp[k]; return !a === !b && (!a || (a.g.distanceToSquared(b.g) < 0.0004 && Math.abs(a.R - b.R) < 0.01)); })) { touched = L; break; }   // (held still: nothing new to paint)
-        if (!L && p.fin) { clayStrokeStart(p, p.fin); o.impSeed = Math.random()*100; }   // (a new stroke: only when the brush comes to the clay)
-        const imp = kind === 'cimpasto' ? { seed:o.impSeed || 0 } : null;
-        const n = clayPaintTris(p, clayPrintTris(fp, L?.fp), 'paint', col, imp);
-        CLAY.paintN = (CLAY.paintN || 0) + n;
-        if (n && Math.random() < 0.15) sfx('soft', tip, 0.08, 1.6);
-        touched = { p, fp }; break;
-      }
-      let g, R;
-      {
-        const tipR = o.parts[1].r; if (d > tipR + 0.0015) continue;
-        g = tip.clone().applyMatrix4(p.M); R = tipR + 0.002;
-      }
-      R /= CLAY.h;
+      if (clayPhiAt(p, tip) === null) continue;
+      // what of its bristles lies on the clay, and how wide it spreads there (clayBrushFoot)
       const L = o.pl?.p === p ? o.pl : null;
-      if (L) R = L.R + (R - L.R)*0.5;   // (a little steadier than the hand)
-      if (L && L.g.distanceToSquared(g) < 0.0004 && Math.abs(R - L.R) < 0.01) { touched = L; break; }   // (held still: nothing new to paint)
+      // how the bristles drag behind: from how the tip moves over this piece (a new stroke starts unbent)
+      const tg = tip.clone().applyMatrix4(p.M);
+      if (!L) o.bend = { d:null }; else clayBendStep(o.bend || (o.bend = { d:null }), tg.clone().sub(L.tg), dt);
+      const fp = clayBrushPrint(o, p, tip.clone().sub(raw)); if (!fp) continue;
+      for (let k = 0; k < fp.length; k++) { const a = fp[k], b = L?.fp?.[k]; if (a && b) a.R = b.R + (a.R - b.R)*0.5; }   // (a little steadier than the hand)
+      if (L && fp.every((a, k) => { const b = L.fp[k]; return !a === !b && (!a || (a.g.distanceToSquared(b.g) < 0.0004 && Math.abs(a.R - b.R) < 0.01)); })) { touched = L; L.tg = tg; break; }   // (held still: nothing new to paint)
       if (!L && p.fin) { clayStrokeStart(p, p.fin); o.impSeed = Math.random()*100; }   // (a new stroke: only when the brush comes to the clay)
-      const n = L ? clayPaintSeg(p, L.g, g, L.R, R, 'glaze', col) : clayPaintSeg(p, g, g, R, R, 'glaze', col);
+      const imp = kind === 'cimpasto' ? { seed:o.impSeed || 0 } : null;
+      const n = clayPaintTris(p, clayPrintTris(fp, L?.fp), glaze ? 'glaze' : 'paint', col, imp);
       CLAY.paintN = (CLAY.paintN || 0) + n;
       if (n && Math.random() < 0.15) sfx('soft', tip, 0.08, 1.6);
-      touched = { p, g, R }; break;
+      touched = { p, fp, tg }; break;
     }
     o.pl = touched;
   }
@@ -7168,7 +7367,17 @@ function clayPaintUI(){
       const b = document.createElement('button'); b.type = 'button'; b.className = 'btn bk'; b.textContent = label; b.title = tip; b.dataset.imp = imp ? '1' : '';
       b.onclick = () => { CLAY.pcImp = imp; const ci = document.getElementById('claypcimp'); if (ci) ci.checked = imp; clayPaintMark(); }; pk.appendChild(b);
     });
-    host.appendChild(pk); clayPaintMark();
+    host.appendChild(pk);
+    // each brush round or flat: under the glaze types (the glaze brush), under the paint brushes (the one in use)
+    const shapeBtns = (box, kindOf) => {
+      const h = document.createElement('div'); h.className = 'gkh'; h.textContent = t('筆の形', 'Brush shape'); h.style.marginTop = '6px'; box.appendChild(h);
+      [[false, t('丸筆', 'Round'), t('先のとがった丸い筆(寝かせると毛筆の形)', 'A pointed round brush (leaned: a calligraphy stroke)')], [true, t('平筆', 'Flat'), t('平たい筆(平らな面で広く、縁で細く)', 'A flat brush (broad on its flat side, thin edge-on)')]].forEach(([flat, label, tip]) => {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'btn bs'; b.textContent = label; b.title = tip; b.dataset.flat = flat ? '1' : '';
+        b.onclick = () => clayBrushSetFlat(kindOf(), flat); box.appendChild(b);
+      });
+    };
+    shapeBtns(kb, () => 'cglaze'); shapeBtns(pk, () => CLAY.pcImp ? 'cimpasto' : 'cbrush');
+    clayPaintMark();
   }
   { const kb = document.getElementById('glazekinds'); if (kb) kb.style.display = mode === 'glaze' ? '' : 'none'; }
   { const pk = document.getElementById('brushkinds'); if (pk) pk.style.display = mode === 'paint' ? '' : 'none'; }
@@ -7176,7 +7385,7 @@ function clayPaintUI(){
   box.style.display = mode ? '' : 'none';
   document.getElementById('paintdip').style.display = mode === 'glaze' ? '' : 'none';
 }
-function clayPaintMark(){ document.querySelectorAll('#paintbtns .sw').forEach((b, i) => b.classList.toggle('on', i === CLAY.col)); document.querySelectorAll('#glazekinds .gk').forEach((b, i) => b.classList.toggle('on', i === CLAY.gk)); document.querySelectorAll('#brushkinds .bk').forEach(b => b.classList.toggle('on', !!b.dataset.imp === !!CLAY.pcImp)); CLAY.markGk?.(); }
+function clayPaintMark(){ document.querySelectorAll('#paintbtns .sw').forEach((b, i) => b.classList.toggle('on', i === CLAY.col)); document.querySelectorAll('#glazekinds .gk').forEach((b, i) => b.classList.toggle('on', i === CLAY.gk)); document.querySelectorAll('#brushkinds .bk').forEach(b => b.classList.toggle('on', !!b.dataset.imp === !!CLAY.pcImp)); document.querySelectorAll('#brushkinds .bs').forEach(b => b.classList.toggle('on', !!b.dataset.flat === clayBrushIsFlat(CLAY.pcImp ? 'cimpasto' : 'cbrush'))); document.querySelectorAll('#glazekinds .bs').forEach(b => b.classList.toggle('on', !!b.dataset.flat === clayBrushIsFlat('cglaze'))); CLAY.markGk?.(); }
 // the top of the sidebar shows only the next step: nothing → New clay, wet clay → Dry, dried → Fire, fired → Export .glb
 function clayStepNow(){
   const P = CLAY.pieces;
@@ -8287,6 +8496,7 @@ setInterval(() => { try { uiLayerOrder(); } catch (e) {} }, 500);
   const bs = () => { const e = $('#claybrushv'); if (e) e.textContent = CLAY.brushMM + ' mm'; };
   on('clayimpasto', () => claySpawnObj('cimpasto'), '🖌️');
   { const ci = $('#claypcimp'); if (ci) ci.onchange = e => { CLAY.pcImp = e.target.checked; clayPaintMark(); }; }
+  for (const k of ['cbrush', 'cimpasto', 'cglaze']) { const c = $('#claybf-' + k); if (c) c.onchange = e => clayBrushSetFlat(k, e.target.checked); }
   on('claybrushdn', () => { CLAY.brushMM = Math.max(0.5, CLAY.brushMM - 0.5); bs(); }); on('claybrushup', () => { CLAY.brushMM = Math.min(12, CLAY.brushMM + 0.5); bs(); }); bs();
   addEventListener('keydown', e => { if ((e.key === 't' || e.key === 'T') && !e.repeat && !/INPUT|TEXTAREA/.test(document.activeElement?.tagName || '')) CLAY.pcTong = !CLAY.pcTong; });   // (PC: T opens / closes tongs being dragged)
   const rs = $('#clayrpm'); if (rs) rs.oninput = e => claySetRpm(+e.target.value);
@@ -8705,12 +8915,10 @@ function updateLocomotion(dt){
       }
       if (f.lengthSq() < 1e-4) f.copy(hd.f);
       f.normalize();
-      const r = new V().crossVectors(f, AY); r.y = 0;
-      if (r.lengthSq() < 1e-4) r.crossVectors(hd.f, AY);
-      r.normalize();
       const both = dy && Math.abs(dy) > 0.5 && Math.abs(ryFast) > 0.5 && Math.sign(dy) === Math.sign(ryFast);   // both sticks forward (or both back): fast
       const sp = (MOVE.mode === 'walk' ? WALK_SPEED*postureSpeed() : FLY_SPEED)*player.scale.x*(both ? 2.5 : 1);
-      player.position.addScaledVector(f, -dyH*sp*dt).addScaledVector(r, dx*sp*dt);
+      player.position.addScaledVector(f, -dyH*sp*dt);
+      if (dx) turnPlayer(-dx*TURN_SPEED*dt);   // (sideways turns you, as the right stick does)
     } else if (k === 'right') {
       if (dx) turnPlayer(-dx*TURN_SPEED*dt);
     }
@@ -9734,7 +9942,7 @@ class Cat {
     this.vy = 0; this.vel = new V(); this.air = false; this.blinkT = 2 + Math.random()*4; this.pet = 0; this.look = 0; this.tilt = 0; this.tiltGoal = 0;
     this.earT = [1 + Math.random()*4, 2 + Math.random()*4]; this.slowBlink = 0; this.startle = 0;
     // kinematic balls (rump, chest, head) so it pushes things about and things bump into it
-    this.bodies = [0.11, 0.11, 0.095].map(r => { const b = new CANNON.Body({ type:CANNON.Body.KINEMATIC, shape:new CANNON.Sphere(r), material:matStd, collisionFilterGroup:G_AV, collisionFilterMask:G_OBJ }); world.addBody(b); b.addEventListener('collide', e => catBumped(this, e)); return b; });
+    this.bodies = [0.11, 0.11, 0.095].map(r => { const b = new PBody({ type:PB.KINEMATIC, shape:shapeBall(r), collisionFilterGroup:G_AV, collisionFilterMask:G_OBJ }); world.addBody(b); b.addEventListener('collide', e => catBumped(this, e)); return b; });
   }
   remove(){ scene.remove(this.m.root); this.bodies.forEach(b => world.removeBody(b)); this.m.root.traverse(o => { o.geometry?.dispose(); }); }
   centre(){ return this.m.torso.getWorldPosition(new V()); }
@@ -9935,7 +10143,7 @@ function catPick(c){
   const toys = objs.filter(o => o.kind === 'yarn' && !o.held && o.mesh.position.distanceTo(here) < 4);
   if (toys.length && r < 0.45) { const o = toys[(Math.random()*toys.length)|0], p = o.mesh.position, dir = new V(here.x - p.x, 0, here.z - p.z).normalize(); go(p.x + dir.x*0.22, p.z + dir.z*0.22, 0.6, null, 'bat', o); return; }
   // someone standing close by: hop up onto their shoulder
-  const shs = shouldersAll().filter(s_ => s_.root.distanceTo(here) < 4 && !perchTaken(c, s_.id));
+  const shs = S.t < (c.noPerch ?? 0) ? [] : shouldersAll().filter(s_ => s_.root.distanceTo(here) < 4 && !perchTaken(c, s_.id));
   if (shs.length && r < 0.53) { const s_ = shs[(Math.random()*shs.length)|0], at = s_.root.clone().addScaledVector(s_.fwd, 0.5); go(at.x, at.z, 0.5, null, 'shoulder', s_.id); if (Math.random() < 0.5) sfx('meow', c.centre(), 0.5, 1.2); return; }
   // a spot nobody else is in (or heading for)
   const taken = p => CAT.list.some(o => o !== c && (o.m.root.position.distanceTo(p) < 0.35 || (o.jumpTo?.isVector3 && o.jumpTo.distanceTo(p) < 0.35)));
@@ -9985,7 +10193,10 @@ function updateCats(dt, presenting){
     if (c.held && !holder && !pcHold) { c.held = null; c.air = true; c.state = 'fall'; c.vy = c.vel.y; c.leap = 0; const sh = shouldersAll().find(s_ => s_.root.distanceTo(c.centre()) < 0.35 && !perchTaken(c, s_.id)); if (sh) catOnShoulder(c, sh); else c.intoBox = catBoxBelow(R.position); }
     c.focus = null;
     if (holder || pcHold) {
-      c.support = null; c.lap = null; c.fl = null;
+      // taken off a shoulder by hand: it stays where it is put (and does not hop straight back up for a while)
+      if (c.shoulder || c.after === 'shoulder') c.noPerch = S.t + 45;
+      c.support = null; c.lap = null; c.fl = null; c.shoulder = null; c.shWho = undefined; c.jumpTo = null;
+      if (c.after === 'shoulder' || c.after === 'lap') c.after = null;
       const p = holder ? pinchPoint(holder) : pcHold.p;
       if (p) {
         const goal = p.clone().add(new V(0, -0.42, 0)).addScaledVector(new V(Math.sin(c.yaw), 0, Math.cos(c.yaw)), -0.04);
@@ -10287,7 +10498,7 @@ function catBat(c, o){
   dir.normalize().applyAxisAngle(AY, (Math.random() - 0.5)*1.4);
   const sp = 0.9 + Math.random()*1.4, m = o.body.mass;
   o.pinned = false; setBodyType(o); o.body.wakeUp();
-  o.body.applyImpulse(new CANNON.Vec3(dir.x*sp*m, 0.6*m, dir.z*sp*m));
+  o.body.applyImpulse(new V(dir.x*sp*m, 0.6*m, dir.z*sp*m));
   sfx('soft', p, 0.3, 1.8);
 }
 // places to ride on: both shoulders and the head, of you (in VR) and of every standing avatar. id: who + which place.
@@ -10508,7 +10719,7 @@ function inspMass(){
   o.massI = ((o.massI ?? 2) + 1) % MASS_STEPS.length;
   const f = MASS_STEPS[o.massI][0];
   { o.mass0 ??= (o.mass ?? K.mass); o.mass = o.mass0*f; o.body.mass = clamp(o.mass*o.s*o.s*o.s, 0.02, 5000); }
-  o.body.updateMassProperties(); setBodyType(o); o.body.wakeUp();
+  setBodyType(o); o.body.wakeUp();
   toast(K.jp + ': ' + t('重さ ', 'weight ') + MASS_STEPS[o.massI][1]);
   redrawPanel();
 }
@@ -10519,7 +10730,36 @@ function inspMass(){
    It starts in front of the avatar, a little to the side; on the PC screen, drag turns it, W A S D move it
    anywhere (the way it faces), and the wheel changes the field of view. No mirror, no panel or lasers in the shot.
    ================================================================ */
-const CAMM = { on:false, p:null, yaw:0, pitch:0, drag:null, t0:performance.now(), distK:1, dy:0 };
+const CAMM = { on:false, p:null, yaw:0, pitch:0, drag:null, t0:performance.now(), distK:1, dy:0, follow:false, rel:null, F:null, ft:0 };
+try { CAMM.follow = localStorage.getItem('vrmsbx-camfollow') === '1'; } catch (e) {}
+/* FOLLOW ME (自分について来る): the camera keeps its place from you. Wherever you go (the stick, a teleport, walking about
+   the room) and however you turn (snap or smooth turn), it comes along, as if fixed to the ground round you; looking
+   about with your head does not swing it, nor does crouching move it. Carrying it, the PC keys and dragging set where
+   it is from you. "You" is where you stand (the avatar you wear: its hips; else your head) on the floor of your play
+   space, turned as your play space is, followed softly (a tenth of a second or so) so a step or a turn is not a jolt.
+   Off (the default), the camera stays where it is. */
+function camFollowFrame(){
+  const av = wornAv(), hp = av?.B?.hips ? av.B.hips.getWorldPosition(new V()) : xrHead().p;
+  const o = new V(hp.x, player.position.y, hp.z), yaw = new THREE.Euler().setFromQuaternion(player.getWorldQuaternion(new Q()), 'YXZ').y, s = player.scale.x;
+  const now = performance.now(), dt = clamp((now - (CAMM.ft || now))/1000, 0, 0.1); CAMM.ft = now;
+  const F = CAMM.F, k = 1 - Math.exp(-dt/0.12);
+  if (!F || F.o.distanceTo(o) > 2.5*s) return CAMM.F = { o, yaw, s };   // (the first time, or a teleport: at once)
+  F.o.lerp(o, k); F.yaw += Math.atan2(Math.sin(yaw - F.yaw), Math.cos(yaw - F.yaw))*k; F.s = s;
+  return F;
+}
+// where the camera is from you, kept each frame after everything that moves it (see renderDeskView)
+function camFollowKeep(){
+  const F = CAMM.F; if (!CAMM.follow || !F || !CAMM.p) return;
+  CAMM.rel = { p:CAMM.p.clone().sub(F.o).applyAxisAngle(AY, -F.yaw).multiplyScalar(1/F.s), yaw:CAMM.yaw - F.yaw, pitch:CAMM.pitch };
+}
+function setCamFollow(on){
+  CAMM.follow = on; CAMM.rel = null; CAMM.F = null;
+  try { localStorage.setItem('vrmsbx-camfollow', on ? '1' : '0'); } catch (e) {}
+  if (on && !CAMM.on) setCamMode(true);
+  const b = $('#camfollow'); if (b) b.setAttribute('aria-pressed', String(on));
+  if (typeof redrawPanel === 'function' && panelTitle) redrawPanel();
+  if (CAMM.on) toast(on ? t('カメラが自分について来ます(今の位置関係のまま)', 'The camera follows you (keeping where it is from you)') : t('カメラはその場に止まります', 'The camera stays where it is'));
+}
 /* In VR the camera itself is there to see, where the PC view is taken from: carry it like a thing (laser + trigger or
    grip, or pinch it), reel it in or out and turn it with the stick, square it up with the trigger; the PC view follows. */
 const camProp = new THREE.Group(); camProp.visible = false; scene.add(camProp);
@@ -10633,6 +10873,10 @@ function updateCamProp(){
   if (!CAMM.on || !renderer.xr.isPresenting) { if (camProp.visible) { camProp.visible = false; inputs.forEach(st => { if (st.grab?.type === 'camm') st.grab = null; }); } return; }
   if (!CAMM.p) camInit();
   const holder = inputs.find(st => st.src && st.grab?.type === 'camm');
+  if (CAMM.follow) {   // (follow me: from where you are now, at its place from you; carried, the hand decides)
+    const F = camFollowFrame(), r = CAMM.rel;
+    if (r && !holder) { CAMM.p.copy(r.p).multiplyScalar(F.s).applyAxisAngle(AY, F.yaw).add(F.o); CAMM.yaw = r.yaw + F.yaw; CAMM.pitch = r.pitch; }
+  }
   if (holder) {   // held: the PC view goes where the camera is carried (it stays level: no roll)
     const M = grabMatrixFrame(holder).multiply(holder.grab.offset), q = new Q(), sc = new V();
     M.decompose(CAMM.p, q, sc);
@@ -10648,7 +10892,7 @@ function camInit(){
   CAMM.p = g.p.clone(); CAMM.yaw = Math.atan2(-d.x, -d.z); CAMM.pitch = Math.asin(clamp(d.y, -1, 1));
 }
 function setCamMode(on){
-  CAMM.on = on; CAMM.p = null; CAMM.drag = null;   // (each time it is turned on, the camera starts in front of the avatar)
+  CAMM.on = on; CAMM.p = null; CAMM.drag = null; CAMM.rel = null; CAMM.F = null;   // (each time it is turned on, the camera starts in front of the avatar)
   if (on && !S.deskView) setDeskView(true);
   const b = $('#cammode'); if (b) b.setAttribute('aria-pressed', String(on));
   if (typeof redrawPanel === 'function' && panelTitle) redrawPanel();
@@ -10679,6 +10923,7 @@ function camGoal(){
   const w = Math.max(1, Math.floor(stage.clientWidth*dpr)), h = Math.max(1, Math.floor(stage.clientHeight*dpr));
   if (!GPU.on) { if (canvas.width !== w) canvas.width = w; if (canvas.height !== h) canvas.height = h; }
   if (!CAMM.p) camInit();
+  camFollowKeep();
   deskCam.position.copy(CAMM.p); deskCam.up.set(0, 1, 0); deskCam.rotation.set(CAMM.pitch, CAMM.yaw, 0, 'YXZ');
   if (deskCam.aspect !== w/h) { deskCam.aspect = w/h; deskCam.updateProjectionMatrix(); }
   // see the whole avatar (its third-person layers), not the first-person view
@@ -10956,6 +11201,8 @@ for (const d of PANEL_DEF) {
   PANEL_DEF.push(undoBtn('main'), undoBtn('sbx'));
   PANEL_DEF.push({ page:'main', id:'cammode', br:true, show:() => renderer.xr.isPresenting, label:() => '🎥 ' + t('カメラモード', 'Camera mode'), active:() => CAMM.on, click:() => setCamMode(!CAMM.on) });
   PANEL_DEF.push({ page:'view', id:'cammode2', label:() => '🎥 ' + t('カメラモード', 'Camera mode'), active:() => CAMM.on, click:() => setCamMode(!CAMM.on) });
+  PANEL_DEF.push({ page:'main', id:'camfollow', show:() => renderer.xr.isPresenting && CAMM.on, label:() => '🚶 ' + t('自分について来る', 'Follow me'), active:() => CAMM.follow, click:() => setCamFollow(!CAMM.follow) });
+  PANEL_DEF.push({ page:'view', id:'camfollow2', label:() => '🚶 ' + t('カメラが自分について来る', 'Camera follows me'), active:() => CAMM.follow, click:() => setCamFollow(!CAMM.follow) });
   const iOff = PANEL_DEF.findIndex(d => d.id === 'insp-off'), off = iOff >= 0 ? PANEL_DEF.splice(iOff, 1)[0] : null;
   PANEL_DEF.push(
     { page:'insp', insp:true, id:'insp-dup', show:() => !SB.selMirror, label:() => '📄 ' + t('複製', 'Duplicate'), click:() => sbDuplicate() },
@@ -11010,6 +11257,7 @@ PAGE_JP.clay = t('粘土', 'Clay');
     { page:'clayfin', id:'clayfin-bdn', br:true, label:() => '➖ ' + t('筆を細く', 'Finer brush'), click:() => { CLAY.brushMM = Math.max(0.5, CLAY.brushMM - 0.5); } },
     { page:'clayfin', id:'clayfin-bv', label:() => t('絵筆 ', 'Brush ') + CLAY.brushMM + ' mm', click:() => {} },
     { page:'clayfin', id:'clayfin-bup', label:() => '➕ ' + t('筆を太く', 'Wider brush'), click:() => { CLAY.brushMM = Math.min(12, CLAY.brushMM + 0.5); } },
+    ...[['cbrush', t('絵筆', 'Paint')], ['cimpasto', t('盛り絵具', 'Impasto')], ['cglaze', t('釉薬', 'Glaze')]].map(([k, name], i) => ({ page:'clayfin', id:'clayfin-bf-' + k, br:i === 0, label:() => name + t('：', ': ') + (clayBrushIsFlat(k) ? t('平筆', 'flat') : t('丸筆', 'round')), active:() => clayBrushIsFlat(k), click:() => clayBrushSetFlat(k, !clayBrushIsFlat(k)) })),
     ...CLAY_COLS.map((c, i) => ({ page:'clayfin', id:'clayfin-c' + i, br:i === 0, swatch:() => c, label:() => (i === CLAY.col ? '● ' : '') + (JA ? c.jp : c.en), active:() => i === CLAY.col, click:() => { CLAY.col = i; CLAY.markCols?.(); } })),
     ...CLAY_GK.map((g, i) => ({ page:'clayfin', id:'clayfin-g' + i, br:i === 0, dim:() => !CLAY.pieces.some(p => p.fstate === 'dry'), label:() => (i === CLAY.gk ? '● ' : '') + t('釉薬：', 'Glaze: ') + (JA ? g.jp : g.en), active:() => i === CLAY.gk, click:() => { CLAY.gk = i; clayPaintMark(); } })),
     { page:'clayfin', id:'clayfin-toobj', full:true, dim:() => !CLAY.pieces.some(p => p.fstate === 'fired'), label:() => '🧩 ' + t('焼いた粘土を置物にする', 'Make the fired piece a thing'), click:() => clayToObject() },
@@ -11223,12 +11471,30 @@ function redrawPanel(){
   redrawPanel.sig = sig;
   syncMoodUI();
   if (panelTitle) drawPanelTitle();
-  const hovered = new Map();
-  for (const s of inputs) if (s.hover) hovered.set(s.hover, Math.max(hovered.get(s.hover) || 0, isCtrl(s) ? 2 : (s.pokeLv || 1)));
+  const hovered = hoverLevels();
   for (const b of panelBtns) {
     if ((!b.insp && b.page !== S.panelPage) || !b.mesh.visible) continue;
-    const hv = hovered.get(b) || 0;
-    if (b.type === 'text') drawText(b); else if (b.type === 'header') drawHeader(b); else if (b.hero) drawHero(b, hv); else if (b.type === 'slider') drawSlider(b, hv); else if (b.type === 'switch') drawSwitch(b, hv); else if (b.type === 'choice') drawChoice(b, hv); else drawButton(b, hv);
+    drawBtn(b, hovered.get(b) || 0);
+  }
+}
+function hoverLevels(){
+  const hovered = new Map();
+  for (const s of inputs) if (s.hover) hovered.set(s.hover, Math.max(hovered.get(s.hover) || 0, isCtrl(s) ? 2 : (s.pokeLv || 1)));
+  return hovered;
+}
+function drawBtn(b, hv){
+  b._hv = hv; b._fl = !!(b.flash && performance.now() - b.flash < 250);
+  if (b.type === 'text') drawText(b); else if (b.type === 'header') drawHeader(b); else if (b.hero) drawHero(b, hv); else if (b.type === 'slider') drawSlider(b, hv); else if (b.type === 'switch') drawSwitch(b, hv); else if (b.type === 'choice') drawChoice(b, hv); else drawButton(b, hv);
+}
+/* a laser or a finger moving over the panel: only the buttons whose hover (or press flash) changed are drawn again.
+   (Every button is a picture sent to the GPU; drawing them all at each hover made a long frame, and the physics, making
+   up for the lost time in one step, jumped.) */
+function redrawHover(){
+  const hovered = hoverLevels(), now = performance.now();
+  for (const b of panelBtns) {
+    if ((!b.insp && b.page !== S.panelPage) || !b.mesh.visible) continue;
+    const hv = hovered.get(b) || 0, fl = !!(b.flash && now - b.flash < 250);
+    if (hv !== (b._hv ?? 0) || fl !== !!b._fl) drawBtn(b, hv);
   }
 }
 function rowFrame(b, hv){
@@ -11683,6 +11949,7 @@ canvas.addEventListener('pointercancel', endCatDrag);
 // undo deletions; camera mode
 $('#sbundo').onclick = () => undoLast(); $('#sbundo').dataset.ic = '↩️'; undoUI();
 $('#cammode').onclick = () => setCamMode(!CAMM.on);
+$('#camfollow').onclick = () => setCamFollow(!CAMM.follow); $('#camfollow').setAttribute('aria-pressed', String(CAMM.follow));
 // camera mode: the mouse wheel on the PC screen changes the field of view (the same as the slider under VR)
 canvas.addEventListener('wheel', e => {
   if (!CAMM.on || !renderer.xr.isPresenting) return;
@@ -11734,6 +12001,43 @@ function pcShift(dw){
   const l = dw.clone().applyQuaternion(player.quaternion.clone().invert()).divideScalar(player.scale.x || 1);
   camera.position.add(l); controls.target.add(l);
 }
+/* PC: look round from where you stand. Ctrl + left drag, or a middle drag with no keys held, turns only the view:
+   the camera stays put and the point it orbits round swings round it (same distance), so letting go and dragging
+   normally orbits round the new spot. Caught on the window before anything on the canvas sees the press. */
+const LOOK = { id:null, x:0, y:0, eat:false };
+function pcLook(dx, dy){
+  const off = controls.target.clone().sub(camera.position), r = off.length();
+  if (r < 1e-6) return;
+  const k = Math.PI*1.1/Math.max(200, canvas.clientHeight);   // a drag the height of the view turns ~200°
+  const yaw = Math.atan2(off.x, off.z) - dx*k, pitch = clamp(Math.asin(clamp(off.y/r, -1, 1)) - dy*k, -1.5, 1.5), cp = Math.cos(pitch);
+  controls.target.copy(camera.position).add(new V(Math.sin(yaw)*cp, Math.sin(pitch), Math.cos(yaw)*cp).multiplyScalar(r));
+  controls.update();
+}
+addEventListener('pointerdown', e => {
+  if (e.target !== canvas || renderer.xr.isPresenting || e.pointerType === 'touch' || LOOK.id !== null) return;
+  const bare = !e.shiftKey && !e.altKey && !e.metaKey;
+  if (!((e.button === 0 && e.ctrlKey && bare) || (e.button === 1 && !e.ctrlKey && bare))) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  LOOK.id = e.pointerId; LOOK.x = e.clientX; LOOK.y = e.clientY;
+  try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+  canvas.style.cursor = 'all-scroll';
+}, true);
+addEventListener('pointermove', e => {
+  if (e.pointerId !== LOOK.id) return;
+  e.stopImmediatePropagation();
+  const dx = e.clientX - LOOK.x, dy = e.clientY - LOOK.y; LOOK.x = e.clientX; LOOK.y = e.clientY;
+  if (dx || dy) pcLook(dx, dy);
+}, true);
+const pcLookEnd = e => {
+  if (e.pointerId !== LOOK.id) return;
+  e.stopImmediatePropagation(); LOOK.id = null; LOOK.eat = true; setTimeout(() => { LOOK.eat = false; }, 50);
+  try { canvas.releasePointerCapture(e.pointerId); } catch (err) {}
+  canvas.style.cursor = '';
+};
+addEventListener('pointerup', pcLookEnd, true); addEventListener('pointercancel', pcLookEnd, true);
+// (no click, menu or middle-button autoscroll from a look drag)
+['click', 'auxclick', 'contextmenu'].forEach(ty => addEventListener(ty, e => { if (LOOK.id !== null || LOOK.eat) { e.preventDefault(); e.stopImmediatePropagation(); } }, true));
+addEventListener('mousedown', e => { if (e.target === canvas && e.button === 1) e.preventDefault(); }, true);
 function pcWalk(dt){
   const p = camera.getWorldPosition(new V()), f = camera.getWorldDirection(new V());
   const d = PCK.size ? pcKeyDir(Math.atan2(-f.x, -f.z), Math.asin(clamp(f.y, -1, 1))) : new V();
@@ -11768,11 +12072,16 @@ $('#diag').value = DIAG.lines.join('\n');
 $('#diagcopy').onclick = e => { const b = e.currentTarget, l = b.textContent; const done = () => { b.textContent = t('コピーしました', 'Copied'); setTimeout(() => b.textContent = l, 1500); }; const sel = () => { $('#diag').focus(); $('#diag').select(); };
   try { navigator.clipboard.writeText($('#diag').value).then(done, sel); } catch (err) { sel(); } };
 $('#emptygpu').textContent = t('いまの描画: ', 'Drawing now: ') + (GPU.on ? t('WebGPU(実験)', 'WebGPU (experimental)') : t('WebGL(WebGPUではない)', 'WebGL (not WebGPU)'));
-$('#physw').checked = PHW.want; $('#physw').onchange = e => { PHW.want = e.target.checked; try { localStorage.setItem('vrmtpl.rapier', PHW.want ? '1' : '0'); } catch (x) {} if (PHW.want) pwStart(); else { PHW.fail = ''; pwStop(); } };
+try { localStorage.removeItem('vrmtpl.rapier'); } catch (x) {}   // (the old switch between cannon-es and Rapier)
 pwStart();
 $('#gpuon').checked = GPU.on; $('#gpuon').onchange = e => gpuReload(e.target.checked);
 // the drop card (and the WebGPU note under it) can be closed without an avatar; it comes back on a reload
 $('#emptyx').onclick = () => { $('#empty').dataset.closed = '1'; $('#empty').hidden = true; $('#splash').hidden = true; };
+{ // a click on the empty space round the card (not a drag) closes it too: on a small screen the × can be out of sight
+  const E = $('#empty'); let d0 = null;
+  stage.addEventListener('pointerdown', e => { d0 = E.hidden || e.target.closest?.('#empty .card, #empty .hint, #side, #toast, #sidetog, button, input, select, label, a') ? null : [e.clientX, e.clientY, performance.now()]; }, { capture:true });
+  stage.addEventListener('pointerup', e => { if (d0 && !E.hidden && Math.hypot(e.clientX - d0[0], e.clientY - d0[1]) < 8 && performance.now() - d0[2] < 600) $('#emptyx').onclick(); d0 = null; }, { capture:true });
+}
 $('#emptyx').setAttribute('aria-label', t('閉じる', 'Close')); $('#emptyx').title = t('閉じる', 'Close');
 $('#gpubadge').hidden = !GPU.on;   // WEBGPU: say so in the top right of the screen
 $('#gpuon2').checked = GPU.on; $('#gpuon2').onchange = e => gpuReload(e.target.checked);
@@ -11811,7 +12120,7 @@ function loop(){
     if (now - st.t >= 3000 && st.n < 8) {
       const dt = (now - st.t)/1000, m = GPU.made, tm = GPU.tm, f = st.f; st.n++;
       diag((renderer.xr.isPresenting ? 'xr: #' : 'screen: #') + st.n, 'fps:' + (f/dt).toFixed(1), 'mirror:' + (mirrorGroup.visible ? 1 : 0), 'pc:' + (S.deskView ? 1 : 0), 'avatars:' + avatars.length,
-        '| ms/frame update:' + (tm.upd/f).toFixed(1), '(physics:' + (tm.phys/f).toFixed(1) + (PHW.on ? ' rapier' : ' cannon') + ' awake:' + PHW.awake + ')', 'mirror:' + (tm.mir/f).toFixed(1), 'main:' + (tm.main/f).toFixed(1), 'pc:' + (tm.pc/f).toFixed(1),
+        '| ms/frame update:' + (tm.upd/f).toFixed(1), '(physics:' + (tm.phys/f).toFixed(1) + (PHW.on ? ' rapier' : ' stopped') + ' awake:' + PHW.awake + ')', 'mirror:' + (tm.mir/f).toFixed(1), 'main:' + (tm.main/f).toFixed(1), 'pc:' + (tm.pc/f).toFixed(1),
         '| made/s pipelines:' + (m.pipelines/dt).toFixed(1), 'buffers:' + (m.buffers/dt).toFixed(1), 'bindGroups:' + (m.bindGroups/dt).toFixed(1), 'textures:' + (m.textures/dt).toFixed(1));
       if (GPU.cap) { diag('made: ' + ([...GPU.cap.labels].sort((a, b) => b[1] - a[1]).slice(0, 10).map(([l, c]) => l.replace('renderPipeline_', '') + ' x' + c).join(', ') || '-')); GPU.cap = null; }
       else if (st.n >= 3 && m.pipelines/dt > 20 && GPU.caps < 3) { GPU.caps++; GPU.cap = { n:0, labels:new Map() }; }   // still making pipelines in a settled scene: note which, and why
@@ -11941,6 +12250,37 @@ function renderDeskView(){
     renderer.setRenderTarget(rt);
   }
 }
+/* the side panel's longer notes folded: their first sentence shows, a click opens the rest (and closes it again). A note
+   with an id is filled in as things happen and is left as it is, and so is a short one. What shows a note only with
+   one tool (data-for) now shows its fold. The long descriptions in the VR list (パネル, 移動 …) fold the same way, their
+   label staying beside them. */
+function foldNote(p){
+  const full = p.textContent.trim();
+  const d = document.createElement('details'); d.className = 'notefold';
+  for (const a of ['data-for', 'data-place']) if (p.hasAttribute(a)) { d.setAttribute(a, p.getAttribute(a)); p.removeAttribute(a); }
+  if (p.hidden) { d.hidden = true; p.hidden = false; }
+  // (the first sentence, if the note begins with plain text that holds one: it is the summary, the rest the body)
+  const sm = document.createElement('summary'), f = p.firstChild;
+  let head = null;
+  if (f?.nodeType === 3) { const m = /^(\s*[^。！？!?]*?(?:[。！？]|[.!?](?=\s)))/.exec(f.nodeValue); if (m && m[1].trim().length >= 6 && m[1].trim().length < 90 && f.nodeValue.slice(m[1].length).trim() + [...p.childNodes].slice(1).map(n => n.textContent).join('').trim()) head = m[1]; }
+  if (head) { sm.textContent = head.trim(); f.nodeValue = f.nodeValue.slice(head.length).replace(/^\s+/, ''); }
+  else { const tx = document.createElement('span'); tx.className = 'tx'; tx.textContent = full.slice(0, 44) + '…'; sm.appendChild(tx); sm.classList.add('trunc'); }   // (when open, the note itself says it all)
+  const more = document.createElement('span'); more.className = 'more'; more.textContent = t('…続き', '… more'); sm.appendChild(more);
+  p.replaceWith(d); d.append(sm, p);
+}
+function notesFold(){
+  for (const p of document.querySelectorAll('#side p.note')) {
+    if (p.id || p.closest('details.notefold')) continue;
+    if (p.textContent.trim().length < 70) continue;
+    foldNote(p);
+  }
+  for (const li of document.querySelectorAll('#side .keys > li')) {
+    const sp = li.children[1]; if (!sp || sp.id || sp.querySelector('details') || sp.textContent.trim().length < 70) continue;
+    const b = document.createElement('span'); b.className = 'note'; b.append(...sp.childNodes); sp.append(b);
+    foldNote(b);
+  }
+}
+notesFold();
 renderer.setAnimationLoop(loop);
 /* as soon as the page is up: one cat */
 setTimeout(() => {
